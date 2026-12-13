@@ -4,11 +4,16 @@
 # approval of the latest push, no bypass); this hook is a second layer against slips, not a
 # sandbox: a determined program can always reach GitHub some other way.
 #
-# One rule, read on the command with line continuations, quotes and backslashes removed, in
-# lower case and with brace words expanded: a command that names gh (or holds a glob word that
-# can expand to it) together with merge, enqueue, alias (or a glob word for one), @file, --input
-# or an expansion is denied, as is an expansion next to the word merge. Every Bash command starts
-# Python for this (about 20 ms). Put text that must say such things in a file (--body-file).
+# The command is read in lower case with quoting resolved, and the hook fails closed: it never
+# works out what the shell would expand. Denied: gh together with merge, enqueue, alias, @file,
+# --input or an expansion; gh next to any word the shell expands (an unquoted glob, brace or
+# (a|b) group, or an expansion); and, in any simple command, such a word next to a merge word, two
+# such words, a command word built from an unquoted expansion, or a shell or interpreter next to
+# such a word or in a command that mentions a merge word. A glob for files with an extension
+# (*.swift) counts only next to gh or a merge word. Beyond what the hook can see: a script file run
+# by name, and text an interpreter builds or decodes as it runs; the interpreter list is best
+# effort. Every Bash command starts Python for this (about 20 ms). Put text that must say such
+# things in a file (--body-file).
 # The one exception is exactly `gh pr merge <number> --squash --match-head-commit <sha>`, allowed when,
 # for that pull request into main: the head is that sha, the Gate succeeded, CodeRabbit's check
 # completed, no other check failed, CodeRabbit approved that commit, no review thread is open, and
@@ -16,7 +21,7 @@
 # and the command runs in this project's repository. Anything that goes wrong denies.
 # shellcheck disable=SC2016
 python3 -I -c '
-import fnmatch, itertools, json, os, re, subprocess, sys
+import json, os, re, subprocess, sys
 
 GUARDRAIL_DIRS = (".claude/", "scripts/", ".github/")
 # .gitignore too: Biome and Knip read it to decide which files they check.
@@ -28,15 +33,22 @@ GUARDRAIL_FILES = {".coderabbit.yaml", ".gitleaks.toml", ".gitleaksignore", ".gi
 # mise/config.toml, .config/mise/..., mise.lock and .tool-versions, in any directory.
 MISE = re.compile(r"(^|/)(\.?mise[-./]|\.config/mise|\.tool-versions$)")
 GH = re.compile(r"\bgh\b")
-MERGE_CAPABLE = re.compile(r"merge|enqueue|\balias\b|=@|--input|[$`]")
-MERGE_WORDS = ("merge", "enqueue", "alias")
-GLOB = re.compile(r"[?*[]")
-BRACE_LIMIT = 64  # alternatives kept per brace word
-BRACE = re.compile(r"\{([^{}]*,[^{}]*)\}|\{(-?\d+|[a-z])\.\.(-?\d+|[a-z])(?:\.\.(-?\d+))?\}")
+MENTION = re.compile(r"merge|enqueue|alias|=@|--input")
+MERGE_CAPABLE = re.compile(MENTION.pattern + r"|[$`]")
+DOLLAR = re.compile(r"[$`]")
 # Words that come before the command word of a simple command.
 LEADERS = {"!", "{", "do", "then", "else", "elif", "if", "while", "until", "time", "env", "command",
-           "exec", "nohup", "nice", "sudo", "xargs"}
-EXPANSION = re.compile(r"[$`]|\beval\b")
+           "exec", "nohup", "nice", "sudo", "xargs", "timeout", "stdbuf", "doas", "caffeinate"}
+# Leaders that run the words after them, after options whose values the hook cannot tell apart.
+WRAPPERS = LEADERS - {"!", "{", "do", "then", "else", "elif", "if", "while", "until"}
+ASSIGNMENT = re.compile(r"[a-z_][a-z0-9_]*=.*")
+# Shells and interpreters that run text they are given. Best effort: the list is not complete.
+INTERPRETER = re.compile(r"(sh|bash|zsh|dash|ksh|fish|eval|source|python[\d.]*|perl[\d.]*|ruby[\d.]*"
+                         r"|node|bun|deno|php|osascript|awk|gawk)")
+PLAIN = re.compile(r"[^\s\\\x27\"`$()?*\[{<>;&|]+")  # characters the shell takes as they are
+FILE = re.compile(r"\.[a-z0-9]{1,5}$")  # a name with an extension, such as *.swift: never gh or merge
+# A path or a file name, such as .claude/hooks/merge-gate.sh: not a mention of a merge word.
+PATH_NAME = re.compile(r"[\w.-]*/[\w./-]*|[\w.-]+\.(sh|md|py|json|txt|swift|ya?ml|toml)")
 MAX_FILES = 3000  # the most files the REST listing returns
 
 def decide(reason=None):
@@ -59,77 +71,131 @@ def rest(path, key=None):
     pages = gh("api", "--paginate", "--slurp", path + "?per_page=100")
     return [item for page in pages for item in (page[key] if key else page)]
 
-def sequence(first, last, step):
-    """The values of a brace sequence such as {1..3} or {a..e..2}, or None when the shell leaves it."""
-    step = abs(int(step or 1)) or 1
-    if re.fullmatch(r"-?\d+", first) and re.fullmatch(r"-?\d+", last):
-        lo, hi, show = int(first), int(last), str
-    elif first.isalpha() and last.isalpha():
-        lo, hi, show = ord(first), ord(last), chr
-    else:
-        return None
-    values = range(lo, hi + 1, step) if lo <= hi else range(lo, hi - 1, -step)
-    return (show(v) for v in values)
-
-def braces(word):
-    """The words a brace expression expands to: me{r,}ge to merge and mege, m{e..e}rge to merge."""
-    m = BRACE.search(word)
-    alts = m and (m.group(1).split(",") if m.group(1) is not None
-                  else sequence(m.group(2), m.group(3), m.group(4)))
-    if not alts:
-        yield word
-        return
-    for alt in alts:
-        yield from braces(word[:m.start()] + alt + word[m.end():])
-
 def strip(cmd):
-    """Continuations, then quoting removed, in lower case (macOS file systems ignore case, so GH
-    runs gh)."""
-    return re.sub(r"[\"\x27\\]", "", cmd.replace("\\\n", "")).lower()
+    """Quoting removed, in lower case (macOS file systems ignore case, so GH runs gh)."""
+    return re.sub(r"[\"\x27\\]", "", cmd).lower()
 
-def normalise(flat):
-    """Each brace word replaced by its expansions."""
-    return " ".join(w for word in flat.split() for w in itertools.islice(braces(word), BRACE_LIMIT))
+def closing(cmd, i):
+    """The index just past the parenthesis that closes the one at i, or the end of cmd."""
+    depth = 0
+    for j in range(i, len(cmd)):
+        depth += (cmd[j] == "(") - (cmd[j] == ")")
+        if depth == 0:
+            return j + 1
+    return len(cmd)
 
-def runs_expansion(flat):
-    """Whether the command word of a simple command comes from an expansion, as in ${a}h, which
-    could spell gh."""
-    for segment in re.split(r"[;|&()\n]+", flat):
-        for word in segment.split():
-            if word in LEADERS or word.startswith("-") or re.fullmatch(r"[a-z_][a-z0-9_]*=.*", word):
-                continue
-            if EXPANSION.search(word):
-                return True
-            break
-    return False
+def commands(cmd):
+    """The simple commands in cmd, each a list of (text, kind) words, with quoting read as the shell
+    reads it. kind is "" for a word the shell leaves alone, "x" for one holding an unquoted
+    expansion (which can split into several words) and "g" for any other the shell could change: a
+    glob, brace or (a|b) group, a quoted expansion or a quote left open. Redirection targets are
+    left out."""
+    out, words, parts, kind, started, target = [], [], [], "", False, False
+    def add(piece, k=""):
+        nonlocal kind, started
+        parts.append(piece)
+        started = True
+        kind = "x" if "x" in (kind, k) else kind or k
+    def end_word():
+        nonlocal parts, kind, started, target
+        text = "".join(parts).lower()
+        if started and not target:
+            words.append((text, "" if text in ("[", "[[", "{") else kind))  # keywords, not globs
+        target = target and not started
+        parts, kind, started = [], "", False
+    def end_command():
+        nonlocal words
+        end_word()
+        if words:
+            out.append(words)
+        words = []
+    i = 0
+    while i < len(cmd):
+        c, plain = cmd[i], PLAIN.match(cmd, i)
+        if c == "#" and not started:
+            end = cmd.find("\n", i)
+            i = len(cmd) if end < 0 else end  # a comment
+        elif plain:
+            add(plain.group())
+            i = plain.end()
+        elif c == "\\":
+            add(cmd[i + 1:i + 2])
+            i += 2
+        elif c in "\x27\"":
+            j = cmd.find(c, i + 1)
+            body = cmd[i + 1:] if j < 0 else cmd[i + 1:j]
+            add(body, "g" if j < 0 or c == "\"" and DOLLAR.search(body) else "")
+            i = len(cmd) if j < 0 else j + 1
+        elif c == "`":
+            j = cmd.find("`", i + 1)
+            j = len(cmd) if j < 0 else j + 1
+            add(cmd[i:j], "x")
+            i = j
+        elif c == "$":
+            add(c, "x")
+            i += 1
+        elif c == "(" and started:
+            j = closing(cmd, i)
+            add(cmd[i:j], "g")
+            i = j
+        elif c in "?*[{":
+            add(c, "g")
+            i += 1
+        elif c in "<>":
+            if "".join(parts).isdigit():
+                parts, started = [], False  # the 2 of 2>&1
+            end_word()
+            target = True
+            i += 1 + (cmd[i + 1:i + 2] == "&")
+        elif c in ";&|()\n":
+            end_command()
+            i += 1
+        else:
+            end_word()
+            i += 1
+    end_command()
+    return out
 
-def spells(flat, names):
-    """The names that a glob word could expand to. The last path part counts (/usr/bin/g? is
-    gh) and needs a letter, so a bare * or ?? does not count."""
-    found = set()
-    for word in re.split(r"[\s;|&()<>]+", flat):
-        part = os.path.basename(word)
-        if GLOB.search(part) and re.search(r"[a-z]", part):
-            found.update(n for n in names if fnmatch.fnmatchcase(n, part))
-    return found
+def command_word(words):
+    """The kind of the word a simple command runs, past leaders such as env, assignments and options."""
+    for text, kind in words:
+        if text not in LEADERS and not text.startswith("-") and not ASSIGNMENT.fullmatch(text):
+            return kind
+    return ""
 
 def risky(cmd):
-    stripped = strip(cmd)
-    flat = normalise(stripped)
-    globbed = spells(flat, ("gh", *MERGE_WORDS))
-    merge_word = re.search(r"\bmerge\b", flat) or globbed & set(MERGE_WORDS)
-    is_gh = GH.search(flat) or "gh" in globbed or runs_expansion(stripped)
-    return bool(is_gh and (MERGE_CAPABLE.search(flat) or merge_word)
-                or EXPANSION.search(flat) and merge_word)
+    """Why the command is denied, or None."""
+    cmd = cmd.replace("\\\n", "")
+    flat = strip(cmd)
+    named_gh = GH.search(flat)
+    if named_gh and MERGE_CAPABLE.search(flat):
+        return "gh with merge, enqueue, alias, @file, --input or an expansion"
+    parsed = commands(cmd)
+    said = [any(MENTION.search(t) and not PATH_NAME.fullmatch(t) for t, _ in words) for words in parsed]
+    mentioned = any(said)  # a file name such as merge-gate.sh is not a mention
+    if named_gh and any(kind for words in parsed for _, kind in words):
+        return "gh next to an unquoted glob, brace or expansion"
+    for words, says in zip(parsed, said):
+        if not mentioned and not any(kind for _, kind in words):
+            continue
+        if says and any(k for _, k in words):
+            return "a merge word next to an unquoted glob, brace or expansion"
+        if sum(k == "x" or bool(k) and not FILE.search(t) for t, k in words) > 1:
+            return "two words the shell expands, which together can spell gh and merge"
+        if command_word(words) == "x" or "x" in (k for _, k in words) and any(t in WRAPPERS for t, _ in words):
+            return "a command word built from an expansion"
+        if any(INTERPRETER.fullmatch(os.path.basename(t)) for t, _ in words):
+            return "a shell or interpreter next to a merge word or an expansion"
+    return None
 
 data = json.load(sys.stdin)
 cmd = data["tool_input"]["command"].strip()
 m = re.fullmatch(r"gh pr merge (\d+) --squash --match-head-commit ([0-9a-f]{40})", cmd)
 if not m:
-    if risky(cmd):
-        decide("gh with merge, alias, @file, --input or an expansion is denied; merge with exactly "
-               "gh pr merge <number> --squash --match-head-commit <head sha>, and put other such "
-               "text in a file (--body-file)")
+    reason = risky(cmd)
+    if reason:
+        decide(reason + " is denied; merge with exactly gh pr merge <number> --squash "
+               "--match-head-commit <head sha>, and put other such text in a file (--body-file)")
     decide()
 project = os.environ.get("CLAUDE_PROJECT_DIR")
 if not project:
