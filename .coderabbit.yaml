@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews every pull request. Its approval is the one review main's ruleset requires,
+# and Claude merges only with it (CLAUDE.md, Merging). Only the maintainer changes this file.
+language: en-US
+tone_instructions: "Be direct and specific. Name the CLAUDE.md rule a finding rests on."
+reviews:
+  profile: assertive
+  poem: false
+  in_progress_fortune: false
+  # A review that errors fails the check instead of passing it.
+  fail_commit_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+  auto_approvals:
+    enabled: true
+    # Any open actionable finding blocks approval (no min_blocking_severity). Above moderate
+    # merge risk, CodeRabbit doesn't approve: the change waits for the maintainer.
+    max_merge_risk: moderate
+    # The author can't approve or resolve by command: Claude's comments come from the
+    # maintainer's account, and approval must come from the review itself.
+    allow_author_approval: false
+  path_instructions:
+    - path: "**/*.ts"
+      instructions: >-
+        Follow CLAUDE.md: erasable TypeScript only (no enum, namespace, parameter properties or decorators); relative imports end in .ts; strict types, no any; parse everything from Home Assistant, TMDB, Schedules Direct and API clients with Zod at the boundary; never hardcode, default or log a key or token; tests never reach the network (msw); files at most 300 lines.
+    - path: "{package.json,pnpm-workspace.yaml,pnpm-lock.yaml,mise.toml,mise.lock}"
+      instructions: >-
+        Supply chain. A new, replaced or major-upgraded dependency needs the maintainer's explicit approval (CLAUDE.md, Dependencies); flag versions younger than the 3-day cooldown and any weakened pnpm setting (minimumReleaseAge, trustPolicy, strictDepBuilds, allowBuilds, blockExoticSubdeps, verifyDepsBeforeRun).
+    - path: ".github/workflows/**"
+      instructions: >-
+        Least privilege: permissions {} at the top and per-job grants; never pull_request_target or workflow_run; checkout with persist-credentials: false; no caches or artifacts; every action referenced by full version tag and locked in .github/workflows/actions.lock.
+    - path: "{.claude/**,scripts/git-hooks/**,.coderabbit.yaml,.gitleaks.toml}"
+      instructions: >-
+        Guardrails. Flag any change that weakens a deny rule, a hook, the review gate, the merge gate or secret scanning, even if it looks harmless.
+chat:
+  auto_reply: true

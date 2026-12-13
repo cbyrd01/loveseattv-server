@@ -17,7 +17,7 @@ attribution), and serves an OpenAPI-described HTTP API with a pluggable `Playbac
 ## Commands
 
 - Once per clone: `mise install`, then `mise run setup` (dependencies through sfw, git hooks).
-- `mise run gate`: Biome, `tsc --noEmit`, Vitest, gitleaks over the whole history.
+- `mise run gate`: Biome, `tsc --noEmit`, Vitest, the hook tests, gitleaks over the whole history.
 - `pnpm test -- <filter>` for some tests; `pnpm format` to fix formatting.
 - Installing dependencies: `mise run install` only. **Never `npm`, `npx`, `pnpm dlx` or a
   bare `pnpm add`**: every download goes through Socket Firewall Free (`sfw pnpm …`).
@@ -63,15 +63,15 @@ attribution), and serves an OpenAPI-described HTTP API with a pluggable `Playbac
 `.claude/settings.json` asks before dependency commands and edits to `package.json`,
 `pnpm-workspace.yaml`, `mise.toml` and workflows, and denies edits to lockfiles, hooks,
 `.gitleaks.toml` and its own settings, `--no-verify`, `core.hooksPath` changes, force
-pushes and `gh pr merge`. Hooks: `format-lint.sh` (Biome after each edit), `stop-gate.sh`
+pushes, and merging other than through the merge gate. Hooks: `merge-gate.sh` (see Merging), `format-lint.sh` (Biome after each edit), `stop-gate.sh`
 (typecheck and lint when TypeScript changed), `record-review.sh` (for the pre-commit gate).
 These are guardrails against slips; only the maintainer changes them.
 
 ## Workflow
 
 - Each piece of work is built on its own branch and lands on `main` through a pull request.
-  `main` is protected: pull requests only, the `Gate` check required, linear history, no
-  force push or deletion. Never merge a pull request; the maintainer does.
+  `main` is protected: pull requests only, the `Gate` check and CodeRabbit's approval
+  required, linear history, no force push or deletion. Claude merges only as in Merging below.
 - New behaviour: `superpowers:brainstorming`, then `superpowers:writing-plans`, then
   `superpowers:subagent-driven-development` (the `implementer` agent), test-first throughout.
   Specs and plans go in `notes/specs/` and `notes/plans/` (git-ignored, never committed).
@@ -83,6 +83,23 @@ These are guardrails against slips; only the maintainer changes them.
 - Bugs: `superpowers:systematic-debugging`. Say something works only with the gate's output
   in hand (`superpowers:verification-before-completion`).
 - The gate is `mise run gate`; CI runs the same.
+
+## Merging
+
+- CodeRabbit reviews every pull request (`.coderabbit.yaml`). Its approval is the one review
+  `main` requires: it approves only when no actionable finding is open and the merge risk is at
+  most moderate. Riskier changes wait for the maintainer.
+- After each push, check that CodeRabbit reviewed the head commit. If it didn't (with fewer than
+  10 stars a review can need a trigger), comment a line holding only `@coderabbitai review`.
+  Reviews share the maintainer's hourly allowance: `@coderabbitai rate limit` shows what's left.
+- Answer every finding: fix it test-first, or reply with why it doesn't apply
+  (`superpowers:receiving-code-review`). Never comment `@coderabbitai approve` or `resolve`.
+- Merge with exactly `gh pr merge <number> --squash --match-head-commit <head sha>`. The
+  `merge-gate.sh` hook allows it only when, on that head commit, the Gate succeeded, CodeRabbit's
+  check completed, no check failed, CodeRabbit approved that commit and no review thread is open.
+  Never `--admin`, `--auto`, an alias or the API.
+- **A pull request that changes the guardrails** (`.claude/`, `scripts/git-hooks/`, `.github/`,
+  `.coderabbit.yaml`, `.gitleaks*`) **is merged by the maintainer**, never by Claude.
 
 ## Models
 

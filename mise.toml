@@ -15,10 +15,14 @@ run = ["mise run install", "git config core.hooksPath scripts/git-hooks"]
 description = "Install the locked dependencies through Socket Firewall Free"
 run = "sfw pnpm install --frozen-lockfile"
 
+[tasks.hook-tests]
+description = "Offline tests of the Claude Code hooks"
+run = "scripts/tests/merge-gate-test.sh"
+
 [tasks.secrets]
 description = "Scan the whole git history for secrets"
 run = "gitleaks git --redact --no-banner"
 
 [tasks.gate]
 description = "The gate before every commit, and CI's: lint, typecheck, tests, secret scan"
-run = ["pnpm run lint", "pnpm run typecheck", "pnpm run test", "mise run secrets"]
+run = ["pnpm run lint", "pnpm run typecheck", "pnpm run test", "mise run hook-tests", "mise run secrets"]
