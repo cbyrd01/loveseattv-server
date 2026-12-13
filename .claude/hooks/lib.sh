@@ -29,5 +29,14 @@ cd_project() {
     return 0
 }
 
+# changed_files [PATHSPEC...]: the files that differ from HEAD, tracked or untracked, one per line.
+# -z: git otherwise quotes non-ASCII names, which no pattern would match.
+changed_files() {
+    {
+        git diff HEAD --name-only -z -- "$@"
+        git ls-files --others --exclude-standard -z -- "$@"
+    } 2>/dev/null | tr '\0' '\n' | grep . | sort -u
+}
+
 # strip_color — remove ANSI color codes from stdin.
 strip_color() { sed 's/\x1b\[[0-9;]*m//g'; }

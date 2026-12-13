@@ -30,12 +30,9 @@ reviews:
     - path: ".github/workflows/**"
       instructions: >-
         Least privilege: permissions {} at the top and per-job grants; never pull_request_target or workflow_run; checkout with persist-credentials: false; no caches or artifacts; every action referenced by full version tag and locked in .github/workflows/actions.lock.
-    - path: "{.claude/**,scripts/git-hooks/**,.coderabbit.yaml,.gitleaks.toml}"
+    - path: "{.claude/**,scripts/**,.github/**,.coderabbit.yaml,.gitleaks.toml,.gitleaksignore,.gitignore,mise.toml,docs/writing-style.md,**/biome.json,**/biome.jsonc,knip.*,.knip.*,**/.shellcheckrc,**/.editorconfig,**/.swiftlint.yml,**/.swift-format}"
       instructions: >-
-        Guardrails. Flag any change that weakens a deny rule, a hook, the review gate, the merge gate or secret scanning, even if it looks harmless.
-    - path: "**/*.md"
-      instructions: >-
-        Prose follows docs/writing-style.md. Write for the end user first (README.md and docs/), keep it current with the code, and flag any statement the code no longer supports.
+        Guardrails. Flag any change that weakens a deny rule, a hook, a linter rule, the review gate, the merge gate or secret scanning, even if it looks harmless.
   pre_merge_checks:
     custom_checks:
       - name: Documentation
@@ -45,7 +42,7 @@ reviews:
       - name: Writing style
         mode: error
         instructions: >-
-          Check the prose this pull request adds or changes (Markdown, code comments, the title and description) against docs/writing-style.md. Fail on the words and phrases it lists to avoid, em dashes, emoji, manufactured contrast, relative dates in text meant to be read later, and claims larger than the evidence. Quote each instance and propose a rewrite.
+          Check the prose this pull request adds or changes (Markdown, code comments, the title and description) against docs/writing-style.md. Fail on the words and phrases it lists to avoid, em dashes, emoji, manufactured contrast, relative dates in text meant to be read later, and claims larger than the evidence. Quote each instance and propose a rewrite. Leave out the attribution Claude Code appends (the "Generated with Claude Code" line with its robot emoji, and the Co-Authored-By and Claude-Session trailers): the project requires it.
 knowledge_base:
   code_guidelines:
     filePatterns:

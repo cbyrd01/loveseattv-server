@@ -1,19 +1,16 @@
 #!/bin/sh
 # Stop: when the working tree changes code, configuration or tooling but no documentation
 # (README.md, docs/, CLAUDE.md or other Markdown), ask Claude once to update the docs or to say
-# why none change. A second stop with the same changes passes.
-# The variables named in each `eval "$(fields ...)"` are set there.
-# shellcheck source=lib.sh disable=SC2154
+# why none change. A second stop with the same changes passes. loveseattv-tvos runs the same
+# file, so the patterns cover both repos.
+# shellcheck disable=SC2154 # eval "$(fields ...)" sets the variables it names
 . "$(dirname "$0")/lib.sh"
 
 eval "$(fields cwd stop_hook_active)"
 [ "$stop_hook_active" = true ] && exit 0
 cd_project || exit 0
 
-changed=$( (
-    git diff HEAD --name-only 2>/dev/null
-    git ls-files --others --exclude-standard 2>/dev/null
-) | sort -u)
+changed=$(changed_files .)
 [ -n "$changed" ] || exit 0
 # The docs changed too: nothing to remind.
 printf '%s\n' "$changed" | grep -Eq '\.md$|^docs/' && exit 0

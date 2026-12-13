@@ -28,9 +28,12 @@ import json, os, re, subprocess, sys
 
 GUARDRAIL_DIRS = (".claude/", "scripts/", ".github/")
 GUARDRAIL_FILES = {".coderabbit.yaml", ".gitleaks.toml", ".gitleaksignore", ".swift-format", "mise.toml", "mise.lock",
-                   ".swiftlint.yml", ".shellcheckrc", ".editorconfig", "knip.json",
+                   ".swiftlint.yml", ".shellcheckrc", ".editorconfig", "docs/writing-style.md",
                    "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "biome.json",
                    "tsconfig.json", "vitest.config.ts"}
+# Linter configs at any depth (nested ones apply too), and every name Knip reads its config from.
+LINT_CONFIG = re.compile(r"(^|/)(biome\.jsonc?|\.swiftlint\.ya?ml|\.swift-format|\.shellcheckrc|\.editorconfig)$"
+                         r"|^\.?knip(\.config)?\.(jsonc?|[cm]?[jt]s)$")
 GH = re.compile(r"\bgh\b|[?*[{]")  # a glob or brace can spell gh
 MERGE_CAPABLE = re.compile(r"merge|enqueue|\balias\b|=@|--input|[$`]", re.I)
 EXPANSION = re.compile(r"[$`]|\beval\b")
@@ -77,7 +80,7 @@ if m.group(2) != sha:
     decide(f"the head is {sha}, not the commit named in --match-head-commit")
 files = pr["files"]
 touched = [f["path"] for f in files["nodes"]
-           if f["path"].startswith(GUARDRAIL_DIRS) or f["path"] in GUARDRAIL_FILES]
+           if f["path"].startswith(GUARDRAIL_DIRS) or f["path"] in GUARDRAIL_FILES or LINT_CONFIG.search(f["path"])]
 if files["pageInfo"]["hasNextPage"] or touched:
     which = touched[:5] or "over 100 files"
     decide(f"it changes the guardrails or the Gate ({which}): the maintainer merges it")

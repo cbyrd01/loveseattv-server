@@ -21,10 +21,7 @@ run = "sfw pnpm install --frozen-lockfile"
 
 [tasks.lint-shell]
 description = "ShellCheck and shfmt over the shell hooks and scripts"
-run = [
-  "git ls-files -z '*.sh' 'scripts/git-hooks/*' | xargs -0 shellcheck",
-  "git ls-files -z '*.sh' 'scripts/git-hooks/*' | xargs -0 shfmt -d",
-]
+run = '''git ls-files -z '*.sh' 'scripts/git-hooks/*' | xargs -0 sh -c 'shellcheck "$@" && shfmt -d "$@"' sh'''
 
 [tasks.lint-workflows]
 description = "zizmor's security audit of the workflows (online checks too when GH_TOKEN is set)"

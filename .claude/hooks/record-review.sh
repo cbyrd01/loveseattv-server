@@ -4,8 +4,7 @@
 # post-commit clears it.
 # Usage: record-review.sh skill    PostToolUse, matcher Skill
 #        record-review.sh prompt   UserPromptSubmit (a typed /simplify is not a Skill call)
-# The variables named in each `eval "$(fields ...)"` are set there.
-# shellcheck source=lib.sh disable=SC2154
+# shellcheck disable=SC2154 # eval "$(fields ...)" sets the variables it names
 . "$(dirname "$0")/lib.sh"
 
 # Most prompts and skills aren't reviews: skip the JSON parse unless one could be.

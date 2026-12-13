@@ -21,7 +21,8 @@ if grep -q '^\.github/workflows/' <<<"$staged" && gh actions-lock --help >/dev/n
     gh actions-lock --verify-local
 fi
 
-# 2. Lints the staged files that have a linter (the gate lints every file).
+# 2. Lints the staged files that have a linter (the gate lints every file). Unlike $staged, the
+#    list leaves out deleted files, which the review check in 3 still counts.
 lintable=$(git diff --cached --name-only --diff-filter=d -z | tr '\0' '\n')
 lint() { # lint PATTERN COMMAND...: run COMMAND on the staged files matching PATTERN
     local files
@@ -29,12 +30,13 @@ lint() { # lint PATTERN COMMAND...: run COMMAND on the staged files matching PAT
     shift
     [ -z "$files" ] || tr '\n' '\0' <<<"$files" | xargs -0 "$@"
 }
-lint '\.sh$|^scripts/git-hooks/' shellcheck
-lint '\.sh$|^scripts/git-hooks/' shfmt -d
+shell='\.sh$|^scripts/git-hooks/'
+lint "$shell" shellcheck
+lint "$shell" shfmt -d
 lint '^\.github/workflows/.*\.ya?ml$' zizmor --offline --no-progress
 pnpm exec biome check --staged --error-on-warnings --no-errors-on-unmatched
 if grep -Eq '\.(ts|mts|js|mjs)$|(^|/)package\.json$' <<<"$lintable"; then
-    pnpm exec knip
+    pnpm run knip
 fi
 
 [ -n "${CLAUDECODE:-}" ] || exit 0
