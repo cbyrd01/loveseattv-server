@@ -14,7 +14,7 @@ check() { # check allow|deny COMMAND [VAR=value for the stand-in gh ...]
     want=$1 command=$2
     shift 2
     payload=$(python3 -I -c 'import json, sys; print(json.dumps({"cwd": sys.argv[2], "tool_input": {"command": sys.argv[1]}}))' "$command" "$root")
-    out=$(printf '%s' "$payload" | env PATH="$stub:$PATH" "$@" "$hook")
+    out=$(printf '%s' "$payload" | env PATH="$stub:$PATH" CLAUDE_PROJECT_DIR="$root" "$@" "$hook")
     status=$?
     case "$status:$out" in 0:*'"deny"'*) got=deny ;; 0:) got=allow ;; *) got="exit $status, output: $out" ;; esac
     if [ "$got" != "$want" ]; then
@@ -24,12 +24,15 @@ check() { # check allow|deny COMMAND [VAR=value for the stand-in gh ...]
 }
 
 # The stand-in gh: a pull request into main at $sha, changing src/app.ts, approved by CodeRabbit
-# with no open thread, and green checks. Each variable below swaps one part of that.
+# with no open thread, and green checks, in a repository named after the directory gh runs in.
+# Each variable below swaps one part of that.
 cat >"$stub/gh" <<'EOF'
 #!/bin/sh
 case "$*" in
+*repo\ view*) printf '{"nameWithOwner":"o/%s"}\n' "$(basename "$PWD")" ;;
+*/pulls/*/files*) printf '[[{"filename":"%s"%s}]]\n' "${FILE:-src/app.ts}" "${PREV:+,\"previous_filename\":\"$PREV\"}" ;;
 *check-runs*) printf '[{"check_runs":[{"name":"Gate","status":"completed","conclusion":"%s"},{"name":"CodeRabbit","status":"completed","conclusion":"success"}]}]\n' "${GATE:-success}" ;;
-*graphql*) printf '{"data":{"repository":{"pullRequest":{"state":"OPEN","isDraft":false,"baseRefName":"%s","headRefOid":"1111111111111111111111111111111111111111","files":{"pageInfo":{"hasNextPage":false},"nodes":[{"path":"%s"}]},"reviews":{"nodes":[{"state":"%s","author":{"login":"coderabbitai"},"commit":{"oid":"1111111111111111111111111111111111111111"}}]},"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[{"isResolved":%s}]}}}}}\n' "${BASE:-main}" "${FILE:-src/app.ts}" "${REVIEW:-APPROVED}" "${RESOLVED:-true}" ;;
+*graphql*) printf '{"data":{"repository":{"pullRequest":{"state":"OPEN","isDraft":false,"baseRefName":"%s","headRefOid":"1111111111111111111111111111111111111111","reviews":{"nodes":[{"state":"%s","author":{"login":"coderabbitai"},"commit":{"oid":"1111111111111111111111111111111111111111"}}]},"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[{"isResolved":%s}]}}}}}\n' "${BASE:-main}" "${REVIEW:-APPROVED}" "${RESOLVED:-true}" ;;
 *) exit 1 ;;
 esac
 EOF
@@ -78,6 +81,28 @@ check deny 'gh pr mer\
 ge 1 --admin'
 check deny '/opt/homebrew/bin/g[h] pr merge 1 --admin'
 check deny '/usr/local/bin/g? pr merge 1 --admin'
+check deny '/opt/homebrew/bin/g[h] api graphql -f query="mutation{enablePullRequestAutoMerge(input:{})}"'
+check deny 'G[H] PR MERGE 1 --ADMIN'
+check deny 'GH pr merge 1 --admin'
+check deny 'gh pr m[e]rge 1 --admin'
+check deny 'gh pr me{r,}ge 1 --admin'
+check deny '/usr/local/bin/g? pr m?rge 1 --admin'
+check allow 'for f in *.sh; do shellcheck "$f"; done'
+check allow '[ -n "$x" ] && echo ok'
+check allow 'echo {a,b} m*.txt'
+check deny 'gh api graphql --inp{u,}t q.json'
+check deny 'gh api graphql -F q={=,}@q.graphql'
+check allow 'grep -n x .claude/hooks/merge-gate.sh scripts/git-hooks/*'
+check allow 'ls Sources/* && rm -rf build/*'
+check deny 'gh pr m{e..e}rge 1 --admin'
+check deny '{g..g}h pr merge 1 --admin'
+check allow 'echo {1..3} {a..c}'
+check deny 'a=g; b=merg; ${a}h pr ${b}e 1 --admin'
+check deny '"$a"h pr merge 1 --admin'
+check deny 'echo hi
+$(echo gh) pr merge 1 --admin'
+check deny 'env A=1 $g pr merge 1 --admin'
+check allow 'for f in *.sh; do [ -n "$f" ] && shellcheck "$f"; done'
 
 merge="gh pr merge 1 --squash --match-head-commit $sha"
 check allow "$merge"
@@ -86,6 +111,18 @@ check deny "$merge" BASE=release
 check deny "$merge" FILE=mise.toml
 check deny "$merge" FILE=.claude/settings.json
 check deny "$merge" FILE=.gitleaksignore
+check deny "$merge" FILE=.gitignore
+check deny "$merge" FILE=mise.local.toml
+check deny "$merge" FILE=.config/mise/config.toml
+check deny "$merge" FILE=mise-tasks/lint
+check deny "$merge" FILE=MISE.toml
+check deny "$merge" FILE=.Claude/settings.json
+check deny "$merge" FILE=src/.gitignore
+check deny "$merge" FILE=packages/x/package.json
+check deny "$merge" FILE=.npmrc
+check deny "$merge" FILE=review-config.yaml PREV=.coderabbit.yaml
+check allow "$merge" FILE=Sources/App.swift PREV=Sources/Old.swift
+check deny "$merge" CLAUDE_PROJECT_DIR="$stub"
 check deny "$merge" REVIEW=CHANGES_REQUESTED
 check deny "$merge" RESOLVED=false
 check deny "$merge" GATE=skipped

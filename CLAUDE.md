@@ -101,7 +101,8 @@ These are guardrails against slips; only the maintainer changes them.
   mentions `gh` with `merge`, `alias`, `@file`, `--input` or a `$`/backtick expansion, so text
   that says such things goes in a file (`--body-file`).
 - **A pull request that changes the guardrails or what the Gate runs** (`.claude/`, `scripts/`,
-  `.github/`, `.coderabbit.yaml`, `.gitleaks*`, `mise.*` and the tool configs and manifests)
+  `.github/`, `.coderabbit.yaml`, `.gitleaks*`, `.gitignore`, every mise config and the tool configs
+  and manifests, including a file renamed away from one of these)
   **is merged by the maintainer**, never by Claude. Pull requests merge only into `main`.
 
 ## Models
