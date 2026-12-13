@@ -1,0 +1,24 @@
+# Every tool pinned; mise.lock holds each one's checksums.
+[tools]
+node = "26.15.0"
+pnpm = "12.29.0"
+gitleaks = "8.30.1"
+# Socket Firewall Free: every package download goes through `sfw` (mise run install). From
+# GitHub releases, which carry GitHub's release attestation.
+"github:SocketDev/sfw-free" = { version = "1.16.1", bin = "sfw" }
+
+[tasks.setup]
+description = "Once per clone: the dependencies (through sfw), then the git hooks"
+run = ["mise run install", "git config core.hooksPath scripts/git-hooks"]
+
+[tasks.install]
+description = "Install the locked dependencies through Socket Firewall Free"
+run = "sfw pnpm install --frozen-lockfile"
+
+[tasks.secrets]
+description = "Scan the whole git history for secrets"
+run = "gitleaks git --redact --no-banner"
+
+[tasks.gate]
+description = "The gate before every commit, and CI's: lint, typecheck, tests, secret scan"
+run = ["pnpm run lint", "pnpm run typecheck", "pnpm run test", "mise run secrets"]

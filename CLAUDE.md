@@ -1,0 +1,95 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repository. Machine-specific notes go in `CLAUDE.local.md`
+(git-ignored).
+
+# loveseattv-server
+
+The self-hosted backend of LoveseatTV, a cozy Apple TV media hub and Home Assistant companion
+(the app is `cbyrd01/loveseattv-tvos`). It ingests Apple TV `media_player` events from Home
+Assistant's WebSocket API, resolves them against TMDB (and optionally Schedules Direct), keeps a
+watch-event ledger (per profile, plus Together mode with `viewers: [...]`, with launch-context
+attribution), and serves an OpenAPI-described HTTP API with a pluggable `PlaybackTarget`
+(streaming-app deep links now, local media servers such as Jellyfin later). It runs in Docker.
+
+**Status:** tooling only (Phase 2); no application code yet.
+
+## Commands
+
+- Once per clone: `mise install`, then `mise run setup` (dependencies through sfw, git hooks).
+- `mise run gate`: Biome, `tsc --noEmit`, Vitest, gitleaks over the whole history.
+- `pnpm test -- <filter>` for some tests; `pnpm format` to fix formatting.
+- Installing dependencies: `mise run install` only. **Never `npm`, `npx`, `pnpm dlx` or a
+  bare `pnpm add`**: every download goes through Socket Firewall Free (`sfw pnpm …`).
+
+## Stack
+
+- Node 26 LTS runs TypeScript directly: erasable syntax only (no `enum`, `namespace`,
+  parameter properties or decorators), and relative imports end in `.ts`.
+- Hono with `@hono/zod-openapi`, Zod, Drizzle with better-sqlite3,
+  `home-assistant-js-websocket`, pino. TMDB and Schedules Direct through `fetch`, no SDKs.
+- Vitest, with msw for HTTP; tests never reach the network.
+
+## Engineering rules
+
+- **Bring your own key:** never commit, bundle, default or log an API key or token (TMDB,
+  Schedules Direct, Home Assistant). They come from the environment or a mounted config file;
+  only `.env.example` is committed.
+- **TMDB:** show the TMDB logo and "This product uses the TMDB API but is not endorsed or
+  certified by TMDB."; credit watch-provider data to JustWatch; non-commercial use; cache at
+  most 6 months.
+- **Schedules Direct:** open-source use only, a versioned User-Agent, at most 100 token
+  requests a day and one sync an hour.
+- Everything from Home Assistant, TMDB, Schedules Direct and API clients is untrusted: parse it
+  with Zod at the boundary.
+- Strict TypeScript, no `any`, no warnings. Small, single-purpose files of at most 300 lines.
+- TDD: watch each test fail before writing the code that passes it.
+- Log with pino; never log tokens or whole Home Assistant payloads.
+- Comments and docs state the current rule or fact. History belongs in git.
+
+## Dependencies: a hard rule
+
+- **Never add, replace or major-upgrade a third-party dependency without the maintainer's
+  explicit approval in the conversation**, after vetting it with `/vet-dependency`. That covers
+  npm packages, mise tools, GitHub Actions, container base images, skills, plugins and MCP servers.
+- Vetting criteria: maintained (a release in the last 6 months), popular and battle-tested,
+  a healthy community (several active maintainers, not one person's project), production-mature,
+  and an OSI licence compatible with Apache-2.0. Prefer what the platform already provides.
+- **Versions:** the newest release that has cleared the 3-day cooldown, unless there is a good
+  reason and the maintainer approves it.
+
+## Guardrails
+
+`.claude/settings.json` asks before dependency commands and edits to `package.json`,
+`pnpm-workspace.yaml`, `mise.toml` and workflows, and denies edits to lockfiles, hooks,
+`.gitleaks.toml` and its own settings, `--no-verify`, `core.hooksPath` changes, force
+pushes and `gh pr merge`. Hooks: `format-lint.sh` (Biome after each edit), `stop-gate.sh`
+(typecheck and lint when TypeScript changed), `record-review.sh` (for the pre-commit gate).
+These are guardrails against slips; only the maintainer changes them.
+
+## Workflow
+
+- Each piece of work is built on its own branch and lands on `main` through a pull request.
+  `main` is protected: pull requests only, the `Gate` check required, linear history, no
+  force push or deletion. Never merge a pull request; the maintainer does.
+- New behaviour: `superpowers:brainstorming`, then `superpowers:writing-plans`, then
+  `superpowers:subagent-driven-development` (the `implementer` agent), test-first throughout.
+  Specs and plans go in `notes/specs/` and `notes/plans/` (git-ignored, never committed).
+- Per task: the gate, then `/simplify`, then the gate, then `/code-review high` (fix each
+  finding test-first), then the gate, then commit. The pre-commit hook blocks Claude's commits
+  of code, or of the files third-party code enters through, unless `/simplify` and
+  `/code-review` both ran since the last commit.
+- A milestone ends with `/code-review xhigh` and `/security-review`.
+- Bugs: `superpowers:systematic-debugging`. Say something works only with the gate's output
+  in hand (`superpowers:verification-before-completion`).
+- The gate is `mise run gate`; CI runs the same.
+
+## Models
+
+- The main session runs Opus 5.5 at its default effort.
+- Subagents (`.claude/agents/`): `explorer` (Haiku 5.5, read-only search), `implementer`
+  (Sonnet 5.5, one well-scoped plan task), `architect` (Fable 5.2, read-only: architecture
+  decisions and root causes that survived two fixes).
+- Raise effort when work is skipped (files unread, tests not run); move to a larger model when
+  the reasoning is wrong despite full context. `max` and `ultra` only when the maintainer asks.
+- Context: `/clear` between unrelated tasks; send broad searches to `explorer`.

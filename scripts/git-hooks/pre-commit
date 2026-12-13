@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# 1. Blocks a commit whose staged changes contain a secret (gitleaks), or whose workflows use an
+#    action missing from .github/workflows/actions.lock (when the gh actions-lock extension is
+#    installed; CI and the repository enforce the lockfile regardless).
+# 2. For Claude Code's commits only (CLAUDECODE is set): blocks a commit that changes code or
+#    the files through which third-party code enters, unless /simplify and /code-review both
+#    ran at this HEAD, as recorded by .claude/hooks/record-review.sh (post-commit clears it).
+set -euo pipefail
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "pre-commit: gitleaks not found; run 'mise install' in the repo root." >&2
+    exit 1
+fi
+gitleaks git --pre-commit --staged --redact --no-banner
+
+# -z: git otherwise quotes non-ASCII names, which no pattern below would match.
+staged=$(git diff --cached --name-only -z | tr '\0' '\n')
+
+if grep -q '^\.github/workflows/' <<<"$staged" && gh actions-lock --help >/dev/null 2>&1; then
+    gh actions-lock --verify-local
+fi
+
+[ -n "${CLAUDECODE:-}" ] || exit 0
+code='\.(ts|mts|cts|js|mjs|sh)$|^scripts/|^\.claude/hooks/|(^|/)package\.json$|^pnpm-(lock|workspace)\.yaml$|^mise\.(toml|lock)$|(^|/)Dockerfile|^\.github/workflows/'
+grep -Eq "$code" <<<"$staged" || exit 0
+
+head=$(git rev-parse -q --verify HEAD || echo none)
+record="$(git rev-parse --absolute-git-dir)/claude-reviews"
+missing=
+for skill in simplify code-review; do
+    grep -qx "$skill $head" "$record" 2>/dev/null || missing="$missing /$skill"
+done
+if [ -n "$missing" ]; then
+    echo "pre-commit: this commit changes code, but these reviews have not run since the" \
+        "last commit:$missing. Run them (CLAUDE.md, Workflow), then commit again." >&2
+    exit 1
+fi

@@ -1,0 +1,18 @@
+# Supply-chain settings. pnpm 12 also defaults strictDepBuilds and blockExoticSubdeps to true;
+# they are spelled out so a change shows in review.
+
+# A version must be 3 days old before pnpm installs it, transitive ones included (Dependabot
+# waits the same). Strict: fail rather than fall back to a newer version.
+minimumReleaseAge: 4320
+minimumReleaseAgeStrict: true
+# Refuse a version published with weaker provenance than an earlier one.
+trustPolicy: no-downgrade
+# Dependencies' install scripts run only when allowed here by name.
+strictDepBuilds: true
+allowBuilds: {}
+# Dependencies only from the registry: no git or tarball URLs in the tree.
+blockExoticSubdeps: true
+# pnpm never installs on its own: installs go through sfw (mise run install).
+verifyDepsBeforeRun: error
+engineStrict: true
+saveExact: true

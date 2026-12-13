@@ -1,0 +1,6 @@
+# gitleaks config: the default ruleset. Record a false positive's fingerprint in
+# .gitleaksignore instead of widening the rules.
+title = "loveseattv-server"
+
+[extend]
+useDefault = true

@@ -1,0 +1,26 @@
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Runtime data
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Local agent workspace and settings
+.claude/settings.local.json
+CLAUDE.local.md
+.superpowers/
+# Specs, plans and research: local working notes, never committed
+notes/
+
+# Secrets: only the example is committed
+.env
+.env.*
+!.env.example
+
+.DS_Store
