@@ -1,21 +1,38 @@
 #!/bin/sh
 # PreToolUse (Bash): Claude merges a pull request only once it has been reviewed (CLAUDE.md,
-# Merging). The ruleset on main is the real enforcement (CodeRabbit's approval of the latest push
-# and the required checks, no bypass); this hook is a second layer that says why a merge isn't
-# ready. Any gh (or shell-wrapped gh) command that could merge is denied unless it is exactly
-# `gh pr merge <number> --squash --match-head-commit <sha>` and, on that head commit: the Gate
-# succeeded, CodeRabbit's check completed, no other check failed, CodeRabbit approved that exact
-# commit, no review thread is open, and the PR doesn't touch the guardrails (those wait for the
-# maintainer).
+# Merging). The ruleset on main is the real enforcement (the required checks and CodeRabbit's
+# approval of the latest push, no bypass); this hook is a second layer against slips, not a
+# sandbox: a determined program can always reach GitHub some other way.
+#
+# One rule, read on the command with line continuations, quotes and backslashes removed: a
+# command that mentions gh (or holds a glob or brace, which can spell it) together with merge,
+# enqueue, alias, @file, --input or an expansion is denied, as is any expansion next to the word
+# merge. Put text that must say such things in a file (--body-file). The one
+# exception is exactly `gh pr merge <number> --squash --match-head-commit <sha>`, allowed when,
+# for that pull request into main: the head is that sha, the Gate succeeded, CodeRabbit's check
+# completed, no other check failed, CodeRabbit approved that commit, no review thread is open, and
+# no guardrail or Gate-defining file changed (those wait for the maintainer). Anything that goes
+# wrong denies.
 payload=$(cat)
-case "$payload" in *merge* | *alias* | *graphql*) ;; *) exit 0 ;; esac
+# A cheap pass first: only commands that could be risky reach Python. The JSON payload spells a
+# backslash-newline (a line continuation) as \\\n.
+flat=$(printf '%s' "$payload" | tr -d "\"'\\")
+case "$payload $flat" in
+*'\\\n'* | *gh* | *merge* | *enqueue* | *alias* | *=@* | *--input* | *'$'* | *'`'*) ;;
+*) exit 0 ;;
+esac
 
-# Fails closed: once the command may be a merge, anything that goes wrong denies it.
+# shellcheck disable=SC2016
 printf '%s' "$payload" | python3 -I -c '
-import json, os, re, shlex, subprocess, sys
+import json, os, re, subprocess, sys
 
-GUARDRAILS = re.compile(r"^(\.claude/|scripts/git-hooks/|\.github/|\.coderabbit\.yaml$|\.gitleaks)")
-WRAPPERS = {"sh", "bash", "zsh", "env", "eval", "exec", "command", "xargs", "nohup", "time"}
+GUARDRAIL_DIRS = (".claude/", "scripts/", ".github/")
+GUARDRAIL_FILES = {".coderabbit.yaml", ".gitleaks.toml", ".gitleaksignore", ".swift-format", "mise.toml", "mise.lock",
+                   "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "biome.json",
+                   "tsconfig.json", "vitest.config.ts"}
+GH = re.compile(r"\bgh\b|[?*[{]")  # a glob or brace can spell gh
+MERGE_CAPABLE = re.compile(r"merge|enqueue|\balias\b|=@|--input|[$`]", re.I)
+EXPANSION = re.compile(r"[$`]|\beval\b")
 
 def decide(reason=None):
     if reason:
@@ -29,63 +46,40 @@ def gh(*args):
         decide("gh failed: " + out.stderr.strip()[:200])
     return json.loads(out.stdout)
 
-HEREDOC = re.compile(r"<<-?\s*([\x27\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
-
 def risky(cmd):
-    """Whether any simple command in cmd is gh (or a shell wrapper around gh) touching merges."""
-    # A heredoc body is data, unless a shell reads it as commands.
-    cmd = HEREDOC.sub(lambda h: h.group(0) if re.search(r"\b(sh|bash|zsh)\b[^\n]*$",
-                      cmd[:h.start()].rsplit("\n", 1)[-1]) else "<<" + h.group(2), cmd)
-    try:
-        lexer = shlex.shlex(cmd.replace("\n", " ; "), posix=True, punctuation_chars=True)
-        lexer.whitespace_split = True
-        tokens = list(lexer)
-    except ValueError:  # unbalanced quotes, e.g. a heredoc: fall back to a line scan
-        return any(re.search(r"(^|[;&|(\s])gh\s+(pr|api|alias)\b.*merge", l) for l in cmd.splitlines())
-    segment = []
-    for tok in tokens + [";"]:
-        if tok and set(tok) <= set(";&|()<>"):
-            if segment:
-                while segment and re.fullmatch(r"\w+=.*", segment[0]):  # VAR=value prefixes
-                    segment = segment[1:]
-                words = segment or [""]
-                text = " ".join(words)
-                if words[0] == "gh" and (words[1:3] == ["pr", "merge"] or words[1:2] == ["alias"]
-                        or (words[1:2] == ["api"] and re.search(r"merge|=@|--input", text, re.I))):
-                    return True
-                if words[0] in WRAPPERS and re.search(r"\bgh\b", text) and "merge" in text:
-                    return True
-            segment = []
-        else:
-            segment.append(tok)
-    return False
+    flat = re.sub(r"[\"\x27\\]", "", cmd.replace("\\\n", ""))  # continuations, then quoting
+    return bool(GH.search(flat) and MERGE_CAPABLE.search(flat)
+                or EXPANSION.search(flat) and re.search(r"\bmerge\b", flat, re.I))
 
 data = json.load(sys.stdin)
 cmd = data["tool_input"]["command"].strip()
 m = re.fullmatch(r"gh pr merge (\d+) --squash --match-head-commit ([0-9a-f]{40})", cmd)
 if not m:
     if risky(cmd):
-        decide("merge with exactly: gh pr merge <number> --squash --match-head-commit <head sha>")
+        decide("gh with merge, alias, @file, --input or an expansion is denied; merge with exactly "
+               "gh pr merge <number> --squash --match-head-commit <head sha>, and put other such "
+               "text in a file (--body-file)")
     decide()
 os.chdir(data.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR", "."))
 
 query = """query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){
-  pullRequest(number:$number){state isDraft headRefOid
+  pullRequest(number:$number){state isDraft baseRefName headRefOid
     files(first:100){pageInfo{hasNextPage} nodes{path}}
     reviews(last:50){nodes{state author{login} commit{oid}}}
     reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved}}}}}"""
 pr = gh("api", "graphql", "-f", "query=" + query, "-F", "owner={owner}", "-F", "repo={repo}",
         "-F", "number=" + m.group(1))["data"]["repository"]["pullRequest"]
-if pr["state"] != "OPEN" or pr["isDraft"]:
-    decide("the pull request is not open and ready")
+if pr["state"] != "OPEN" or pr["isDraft"] or pr["baseRefName"] != "main":
+    decide("the pull request is not open, ready and into main")
 sha = pr["headRefOid"]
 if m.group(2) != sha:
     decide(f"the head is {sha}, not the commit named in --match-head-commit")
 files = pr["files"]
-touched = [f["path"] for f in files["nodes"] if GUARDRAILS.match(f["path"])]
+touched = [f["path"] for f in files["nodes"]
+           if f["path"].startswith(GUARDRAIL_DIRS) or f["path"] in GUARDRAIL_FILES]
 if files["pageInfo"]["hasNextPage"] or touched:
     which = touched[:5] or "over 100 files"
-    decide(f"it changes the guardrails ({which}): the maintainer merges it")
+    decide(f"it changes the guardrails or the Gate ({which}): the maintainer merges it")
 
 pages = gh("api", "--paginate", "--slurp", f"repos/{{owner}}/{{repo}}/commits/{sha}/check-runs")
 runs = [r for page in pages for r in page["check_runs"]]
