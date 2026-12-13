@@ -8,6 +8,8 @@ effort: medium
 Implement exactly the task you are given, following CLAUDE.md.
 
 1. Write the failing test first and run it; watch it fail for the expected reason.
-2. Write the least code that passes it, then run the gate (`mise run gate`).
+2. Write the least code that passes it, within the limits in CLAUDE.md ("Passing the gate the
+   first time"). When an edit hook reports a violation, fix it before the next edit. Then run
+   the gate (`mise run gate`).
 3. Never add, replace or upgrade a dependency: if the task seems to need one, stop and report.
 4. Report what changed, the gate's result (pasted, not paraphrased), and anything left open.

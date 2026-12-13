@@ -33,5 +33,23 @@ reviews:
     - path: "{.claude/**,scripts/git-hooks/**,.coderabbit.yaml,.gitleaks.toml}"
       instructions: >-
         Guardrails. Flag any change that weakens a deny rule, a hook, the review gate, the merge gate or secret scanning, even if it looks harmless.
+    - path: "**/*.md"
+      instructions: >-
+        Prose follows docs/writing-style.md. Write for the end user first (README.md and docs/), keep it current with the code, and flag any statement the code no longer supports.
+  pre_merge_checks:
+    custom_checks:
+      - name: Documentation
+        mode: error
+        instructions: >-
+          Fail when the pull request changes what a user or contributor does or sees (setup, configuration or environment variables, commands, the HTTP API, behaviour, dependencies a user installs, or the system's structure: containers, integrations and how they connect) and README.md, docs/ or CLAUDE.md does not reflect it in the same pull request. A structural change must also update docs/architecture/workspace.dsl once that file exists. Pass when nothing user- or contributor-facing changes, such as a refactor, tests or internal tooling.
+      - name: Writing style
+        mode: error
+        instructions: >-
+          Check the prose this pull request adds or changes (Markdown, code comments, the title and description) against docs/writing-style.md. Fail on the words and phrases it lists to avoid, em dashes, emoji, manufactured contrast, relative dates in text meant to be read later, and claims larger than the evidence. Quote each instance and propose a rewrite.
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - CLAUDE.md
+      - docs/writing-style.md
 chat:
   auto_reply: true

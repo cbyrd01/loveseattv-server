@@ -3,6 +3,10 @@
 node = "26.15.0"
 pnpm = "12.29.0"
 gitleaks = "8.30.1"
+# Linters for the shell hooks and scripts, and the workflows.
+shellcheck = "0.12.0"
+shfmt = "3.15.0"
+zizmor = "1.33.1"
 # Socket Firewall Free: every package download goes through `sfw` (mise run install). From
 # GitHub releases, which carry GitHub's release attestation.
 "github:SocketDev/sfw-free" = { version = "1.16.1", bin = "sfw" }
@@ -15,14 +19,34 @@ run = ["mise run install", "git config core.hooksPath scripts/git-hooks"]
 description = "Install the locked dependencies through Socket Firewall Free"
 run = "sfw pnpm install --frozen-lockfile"
 
+[tasks.lint-shell]
+description = "ShellCheck and shfmt over the shell hooks and scripts"
+run = [
+  "git ls-files -z '*.sh' 'scripts/git-hooks/*' | xargs -0 shellcheck",
+  "git ls-files -z '*.sh' 'scripts/git-hooks/*' | xargs -0 shfmt -d",
+]
+
+[tasks.lint-workflows]
+description = "zizmor's security audit of the workflows (online checks too when GH_TOKEN is set)"
+run = "zizmor --no-progress .github/workflows"
+
 [tasks.hook-tests]
 description = "Offline tests of the Claude Code hooks"
-run = "scripts/tests/merge-gate-test.sh"
+run = ["scripts/tests/merge-gate-test.sh", "scripts/tests/docs-check-test.sh"]
 
 [tasks.secrets]
 description = "Scan the whole git history for secrets"
 run = "gitleaks git --redact --no-banner"
 
 [tasks.gate]
-description = "The gate before every commit, and CI's: lint, typecheck, tests, secret scan"
-run = ["pnpm run lint", "pnpm run typecheck", "pnpm run test", "mise run hook-tests", "mise run secrets"]
+description = "The gate before every commit, and CI's: lint, dead code, typecheck, tests, secret scan"
+run = [
+  "pnpm run lint",
+  "pnpm run knip",
+  "pnpm run typecheck",
+  "pnpm run test",
+  "mise run lint-shell",
+  "mise run lint-workflows",
+  "mise run hook-tests",
+  "mise run secrets",
+]

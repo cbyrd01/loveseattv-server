@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Shared helpers for the Claude Code hooks. Source it; don't run it.
 # Each hook reads its JSON payload from stdin once into $payload.
 
@@ -24,7 +25,7 @@ for path in sys.argv[1:]:
 # (set it first with `fields cwd`), so a git worktree is used rather than the main checkout.
 cd_project() {
     cd "${cwd:-${CLAUDE_PROJECT_DIR:-.}}" 2>/dev/null || return 1
-    top=$(git rev-parse --show-toplevel 2>/dev/null) && cd "$top"
+    if top=$(git rev-parse --show-toplevel 2>/dev/null); then cd "$top" || return 1; fi
     return 0
 }
 

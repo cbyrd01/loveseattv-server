@@ -1,0 +1,8 @@
+# Documentation
+
+Guides for running and using loveseattv-server, written for the person hosting it. The
+[README](../README.md) covers what it is and how to start; the pages here go further as the
+server grows: installation, configuration, the API and the architecture.
+
+- [Writing style](writing-style.md): how everything here, and everything Claude writes for the
+  project, is written.

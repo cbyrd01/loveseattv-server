@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck disable=SC2016 # the cases are commands, quoted literally on purpose
 # Offline tests of .claude/hooks/merge-gate.sh: which commands it denies outright, and, with a
 # stand-in gh that returns canned pull request data, when it allows the one merge form.
 # Run by `mise run gate`.
@@ -89,7 +90,7 @@ check deny "$merge" FILE=.gitleaksignore
 check deny "$merge" REVIEW=CHANGES_REQUESTED
 check deny "$merge" RESOLVED=false
 check deny "$merge" GATE=skipped
-check allow "$merge"  # nothing above leaked into this one
+check allow "$merge" # nothing above leaked into this one
 
 [ "$failed" = 0 ] && echo "merge-gate: all cases pass"
 exit "$failed"

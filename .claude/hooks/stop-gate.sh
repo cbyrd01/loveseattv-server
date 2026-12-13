@@ -2,6 +2,8 @@
 # Stop: if TypeScript changed since HEAD, it must still typecheck and lint. Skipped when nothing
 # it reads changed since the last stop that passed. The full gate (mise run gate: tests and the
 # secret scan too) runs before every commit and in CI.
+# The variables named in each `eval "$(fields ...)"` are set there.
+# shellcheck source=lib.sh disable=SC2154
 . "$(dirname "$0")/lib.sh"
 
 eval "$(fields cwd stop_hook_active)"
@@ -11,7 +13,10 @@ cd_project || exit 0
 
 set -- src test '*.ts' tsconfig.json biome.json package.json
 untracked=$(git ls-files --others --exclude-standard -z -- "$@" 2>/dev/null | tr '\0' '\n')
-changed=$( (git diff HEAD --name-only -z -- "$@" 2>/dev/null | tr '\0' '\n'; printf '%s\n' "$untracked") | grep .)
+changed=$( (
+    git diff HEAD --name-only -z -- "$@" 2>/dev/null | tr '\0' '\n'
+    printf '%s\n' "$untracked"
+) | grep .)
 [ -n "$changed" ] || exit 0
 
 stamp="$(git rev-parse --git-dir)/claude-stop-gate"

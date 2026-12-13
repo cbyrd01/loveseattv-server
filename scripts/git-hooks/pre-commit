@@ -2,7 +2,8 @@
 # 1. Blocks a commit whose staged changes contain a secret (gitleaks), or whose workflows use an
 #    action missing from .github/workflows/actions.lock (when the gh actions-lock extension is
 #    installed; CI and the repository enforce the lockfile regardless).
-# 2. For Claude Code's commits only (CLAUDECODE is set): blocks a commit that changes code or
+# 2. Lints the staged files, as the gate lints every file.
+# 3. For Claude Code's commits only (CLAUDECODE is set): blocks a commit that changes code or
 #    the files through which third-party code enters, unless /simplify and /code-review both
 #    ran at this HEAD, as recorded by .claude/hooks/record-review.sh (post-commit clears it).
 set -euo pipefail
@@ -18,6 +19,22 @@ staged=$(git diff --cached --name-only -z | tr '\0' '\n')
 
 if grep -q '^\.github/workflows/' <<<"$staged" && gh actions-lock --help >/dev/null 2>&1; then
     gh actions-lock --verify-local
+fi
+
+# 2. Lints the staged files that have a linter (the gate lints every file).
+lintable=$(git diff --cached --name-only --diff-filter=d -z | tr '\0' '\n')
+lint() { # lint PATTERN COMMAND...: run COMMAND on the staged files matching PATTERN
+    local files
+    files=$(grep -E "$1" <<<"$lintable" || true)
+    shift
+    [ -z "$files" ] || tr '\n' '\0' <<<"$files" | xargs -0 "$@"
+}
+lint '\.sh$|^scripts/git-hooks/' shellcheck
+lint '\.sh$|^scripts/git-hooks/' shfmt -d
+lint '^\.github/workflows/.*\.ya?ml$' zizmor --offline --no-progress
+pnpm exec biome check --staged --error-on-warnings --no-errors-on-unmatched
+if grep -Eq '\.(ts|mts|js|mjs)$|(^|/)package\.json$' <<<"$lintable"; then
+    pnpm exec knip
 fi
 
 [ -n "${CLAUDECODE:-}" ] || exit 0

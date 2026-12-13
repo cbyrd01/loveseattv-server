@@ -18,8 +18,8 @@ payload=$(cat)
 # backslash-newline (a line continuation) as \\\n.
 flat=$(printf '%s' "$payload" | tr -d "\"'\\")
 case "$payload $flat" in
-*'\\\n'* | *gh* | *merge* | *enqueue* | *alias* | *=@* | *--input* | *'$'* | *'`'*) ;;
-*) exit 0 ;;
+    *'\\\n'* | *gh* | *merge* | *enqueue* | *alias* | *=@* | *--input* | *'$'* | *'`'*) ;;
+    *) exit 0 ;;
 esac
 
 # shellcheck disable=SC2016
@@ -28,6 +28,7 @@ import json, os, re, subprocess, sys
 
 GUARDRAIL_DIRS = (".claude/", "scripts/", ".github/")
 GUARDRAIL_FILES = {".coderabbit.yaml", ".gitleaks.toml", ".gitleaksignore", ".swift-format", "mise.toml", "mise.lock",
+                   ".swiftlint.yml", ".shellcheckrc", ".editorconfig", "knip.json",
                    "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "biome.json",
                    "tsconfig.json", "vitest.config.ts"}
 GH = re.compile(r"\bgh\b|[?*[{]")  # a glob or brace can spell gh

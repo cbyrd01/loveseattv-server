@@ -17,7 +17,8 @@ attribution), and serves an OpenAPI-described HTTP API with a pluggable `Playbac
 ## Commands
 
 - Once per clone: `mise install`, then `mise run setup` (dependencies through sfw, git hooks).
-- `mise run gate`: Biome, `tsc --noEmit`, Vitest, the hook tests, gitleaks over the whole history.
+- `mise run gate`: Biome, Knip, `tsc --noEmit`, Vitest, ShellCheck and shfmt, zizmor, the hook
+  tests, gitleaks over the whole history.
 - `pnpm test -- <filter>` for some tests; `pnpm format` to fix formatting.
 - Installing dependencies: `mise run install` only. **Never `npm`, `npx`, `pnpm dlx` or a
   bare `pnpm add`**: every download goes through Socket Firewall Free (`sfw pnpm …`).
@@ -47,6 +48,38 @@ attribution), and serves an OpenAPI-described HTTP API with a pluggable `Playbac
 - Log with pino; never log tokens or whole Home Assistant payloads.
 - Comments and docs state the current rule or fact. History belongs in git.
 
+## Passing the gate the first time
+
+The checks run as early as they can, so write to them rather than fixing afterwards:
+
+- **Each edit:** a hook formats and lints the file (Biome; shfmt and ShellCheck; zizmor) and
+  returns what's left. Fix it before the next edit. **Each stop:** `tsc` and Biome on changed
+  TypeScript. **Each commit:** the staged files' linters, and Knip. **CI:** all of `mise run gate`.
+- Limits the linters enforce as errors: functions at most 60 lines (tests exempt) and cognitive
+  complexity at most 15; files at most 300 lines; no `any`; no `console` (pino); no unused
+  files, exports or dependencies (Knip); no Biome warnings.
+- Shell: 4-space indent, ShellCheck clean. A `# shellcheck disable=` or `biome-ignore` carries
+  its reason on the same line.
+- A task is done when `mise run gate` passes, with its output shown.
+
+## Documentation and writing
+
+@docs/writing-style.md
+
+- Everything Claude writes follows `docs/writing-style.md` (imported above): docs, comments,
+  commit messages, pull request titles and descriptions, issues, review replies and web pages.
+- `README.md` says what the project is, what it needs and how to start. `docs/` holds the
+  rest, written for the person hosting the server first, then for contributors. Claude decides what to
+  document and when.
+- Docs change in the same commit as the behaviour, setup, configuration, commands, API or
+  architecture they describe.
+- **Architecture:** once the server and the app talk to each other, model the system as C4
+  diagrams in Structurizr DSL at `docs/architecture/workspace.dsl` (system context and
+  containers, components where they help), and update it in the same pull request as any change
+  to containers, integrations or how they connect. Structurizr (`structurizr/structurizr`) is
+  the maintainer's choice; vet its CLI or Docker image with `/vet-dependency` when the first
+  diagram is due. It is mostly one maintainer's project, an accepted exception.
+
 ## Dependencies: a hard rule
 
 - **Never add, replace or major-upgrade a third-party dependency without the maintainer's
@@ -63,8 +96,11 @@ attribution), and serves an OpenAPI-described HTTP API with a pluggable `Playbac
 `.claude/settings.json` asks before dependency commands and edits to `package.json`,
 `pnpm-workspace.yaml`, `mise.toml` and workflows, and denies edits to lockfiles, hooks,
 `.gitleaks.toml` and its own settings, `--no-verify`, `core.hooksPath` changes, force
-pushes, and merging other than through the merge gate. Hooks: `merge-gate.sh` (see Merging), `format-lint.sh` (Biome after each edit), `stop-gate.sh`
-(typecheck and lint when TypeScript changed), `record-review.sh` (for the pre-commit gate).
+pushes, and merging other than through the merge gate. Hooks: `merge-gate.sh` (see Merging),
+`format-lint.sh` (after each edit, Biome, shfmt and ShellCheck, or zizmor on the edited file),
+`stop-gate.sh` (typecheck and lint when TypeScript changed), `record-review.sh` (for the
+pre-commit gate), `docs-check.sh` (at a stop, a reminder to update the docs when code changed
+and they didn't).
 These are guardrails against slips; only the maintainer changes them.
 
 ## Workflow
@@ -76,7 +112,8 @@ These are guardrails against slips; only the maintainer changes them.
   `superpowers:subagent-driven-development` (the `implementer` agent), test-first throughout.
   Specs and plans go in `notes/specs/` and `notes/plans/` (git-ignored, never committed).
 - Per task: the gate, then `/simplify`, then the gate, then `/code-review high` (fix each
-  finding test-first), then the gate, then commit. The pre-commit hook blocks Claude's commits
+  finding test-first), then the gate, then the docs (see Documentation and writing), then
+  commit. The pre-commit hook blocks Claude's commits
   of code, or of the files third-party code enters through, unless `/simplify` and
   `/code-review` both ran since the last commit.
 - A milestone ends with `/code-review xhigh` and `/security-review`.
