@@ -8,7 +8,6 @@ services:
       - "${PORT:-8080}:${PORT:-8080}"
     environment:
       PORT: ${PORT:-8080}
-      HOST: ${HOST:-0.0.0.0}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # Later releases read API keys and tokens as `X` or `X_FILE`. For the file form, mount
       # a Docker secret from ./secrets/ (git-ignored) and point the variable at it:
@@ -18,6 +17,9 @@ services:
     volumes:
       - data:/data
     read_only: true
+    # SQLite needs a writable temp directory while the root filesystem is read-only.
+    tmpfs:
+      - /tmp
     restart: unless-stopped
 
 volumes:

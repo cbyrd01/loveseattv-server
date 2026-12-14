@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Build container. `docker build --target gate .` runs the checks; the stages `toolchain`,
 # `fetch`, `deps` and `prod-deps` feed the test loop and the runtime image.
 
@@ -45,11 +44,11 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
     sfw pnpm fetch
 
 FROM fetch AS deps
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
+RUN --network=none --mount=type=cache,id=pnpm-store,target=/pnpm-store \
     pnpm install --offline --frozen-lockfile
 
 FROM fetch AS prod-deps
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
+RUN --network=none --mount=type=cache,id=pnpm-store,target=/pnpm-store \
     pnpm install --offline --frozen-lockfile --prod
 
 # The container gate: lint, dead code, types and tests, with no network. CI=true makes Vitest
