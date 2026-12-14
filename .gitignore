@@ -24,3 +24,6 @@ notes/
 !.env.example
 
 .DS_Store
+
+# Docker secrets for Compose: never committed
+secrets/

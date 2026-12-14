@@ -2,8 +2,12 @@
 # Build container. `docker build --target gate .` runs the checks; the stages `toolchain`,
 # `fetch`, `deps` and `prod-deps` feed the test loop and the runtime image.
 
+# One Node version for the build stage and the runtime check. The digest pins the build image;
+# bump both together.
+ARG NODE_VERSION=26.15.0
+
 # Node's image supplies node; mise supplies the two other tools (pnpm and sfw), from mise.lock.
-FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS toolchain
+FROM node:${NODE_VERSION}-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS toolchain
 ARG TARGETARCH
 ARG MISE_VERSION=v2026.12.6
 ARG MISE_SHA256_AMD64=073b574ef96a105ce36b0a7cfd714f5f2030b4da6639a5189e08cf95d32377a8
@@ -59,3 +63,29 @@ RUN --network=none export CI=true \
     && pnpm run knip \
     && pnpm run typecheck \
     && pnpm run test
+
+# Creates /data for the runtime stage: distroless has no shell to do it there.
+FROM toolchain AS data-dir
+RUN mkdir /data
+
+# What the person hosting runs: distroless Node, no shell, uid 65532, production dependencies
+# only. Its entrypoint is /nodejs/bin/node.
+FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:98f3e55809fbef854a14bbcfc7a83e70906ff818643b60ff1c997a1c9ff49ac9 AS runtime
+ARG NODE_VERSION
+ENV EXPECTED_NODE_VERSION=${NODE_VERSION}
+# Fails the build when the runtime's Node differs from the build stage's.
+RUN ["/nodejs/bin/node", "-e", "const want = `v${process.env.EXPECTED_NODE_VERSION}`; if (process.version !== want) { process.stderr.write(`runtime node ${process.version}, build node ${want}\\n`); process.exit(1); }"]
+# Exec-form RUN can't expand the ARG, so the check reads it from the environment; empty it after.
+ENV EXPECTED_NODE_VERSION=
+WORKDIR /app
+COPY --from=prod-deps /work/node_modules ./node_modules
+COPY package.json ./
+COPY src ./src
+COPY --from=data-dir --chown=65532:65532 /data /data
+ENV DATABASE_PATH=/data/loveseattv.db
+VOLUME /data
+EXPOSE 8080
+USER 65532
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["/nodejs/bin/node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT ?? 8080}/health`, { signal: AbortSignal.timeout(4000) }).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+CMD ["src/main.ts"]

@@ -21,6 +21,11 @@ LoveseatTV ships no API keys. To run it you supply your own:
 This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming
 availability data is provided by JustWatch.
 
+## Running it
+
+`docker compose up -d` builds and starts the server on port 8080. See
+[docs/running.md](docs/running.md) for the volume, the health check and upgrading.
+
 ## Documentation
 
 See [docs/](docs/README.md).
