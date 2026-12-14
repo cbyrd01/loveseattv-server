@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { openDatabase } from "../src/db.ts";
 import { applyMigrations } from "../src/migrations.ts";
-import { testDatabase, useTempDir } from "./helpers.ts";
+import { testDatabase, thrownBy, useTempDir } from "./helpers.ts";
 
 const tempDir = useTempDir("loveseattv-migrations-");
 
@@ -19,6 +19,17 @@ describe("applyMigrations", () => {
   it("creates the pairing tables on a fresh database", () => {
     const database = testDatabase();
     expect(tableNames(database)).toEqual(expect.arrayContaining(["devices", "pairing_codes"]));
+    database.close();
+  });
+
+  it("rejects a device without an id", () => {
+    const database = testDatabase();
+    const error = thrownBy(() =>
+      database.orm.run(
+        "insert into devices (id, name, token_hash, paired_at) values (null, 'Den', 'h', 'now')",
+      ),
+    );
+    expect(String((error as Error).cause)).toMatch(/NOT NULL/);
     database.close();
   });
 
@@ -45,18 +56,43 @@ describe("applyMigrations", () => {
   });
 });
 
+function generate(schema: string, out: string): void {
+  execFileSync(
+    "node_modules/.bin/drizzle-kit",
+    ["generate", "--dialect", "sqlite", "--schema", schema, "--out", out],
+    { encoding: "utf8", env: { PATH: process.env["PATH"] ?? "", HOME: tempDir() } },
+  );
+}
+
 describe("drizzle/ migrations", () => {
   it("match src/schema.ts: drizzle-kit generate finds nothing new", () => {
     const out = path.join(tempDir(), "drizzle");
     fs.cpSync("drizzle", out, { recursive: true });
     const before = fs.readdirSync(out).sort();
 
-    execFileSync(
-      "node_modules/.bin/drizzle-kit",
-      ["generate", "--dialect", "sqlite", "--schema", "src/schema.ts", "--out", out],
-      { encoding: "utf8", env: { PATH: process.env["PATH"] ?? "", HOME: tempDir() } },
-    );
+    generate("src/schema.ts", out);
 
     expect(fs.readdirSync(out).sort()).toEqual(before);
+  });
+
+  it("detects a schema that differs from the migrations", () => {
+    const dir = tempDir();
+    const out = path.join(dir, "drizzle");
+    fs.cpSync("drizzle", out, { recursive: true });
+    const before = fs.readdirSync(out).sort();
+    fs.symlinkSync(path.resolve("node_modules"), path.join(dir, "node_modules"));
+    const changed = path.join(dir, "schema.ts");
+    const source = fs.readFileSync("src/schema.ts", "utf8");
+    fs.writeFileSync(
+      changed,
+      source.replace(
+        'name: text("name").notNull(),',
+        'name: text("name").notNull(),\n  extra: text("extra"),',
+      ),
+    );
+
+    generate(changed, out);
+
+    expect(fs.readdirSync(out).length).toBe(before.length + 1);
   });
 });

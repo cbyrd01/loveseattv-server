@@ -10,7 +10,7 @@ export const pairingCodes = sqliteTable("pairing_codes", {
 });
 
 export const devices = sqliteTable("devices", {
-  id: text("id").primaryKey(),
+  id: text("id").notNull().primaryKey(),
   name: text("name").notNull(),
   tokenHash: text("token_hash").notNull().unique(),
   pairedAt: text("paired_at").notNull(),

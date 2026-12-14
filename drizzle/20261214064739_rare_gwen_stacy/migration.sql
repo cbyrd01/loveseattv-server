@@ -1,5 +1,5 @@
 CREATE TABLE `devices` (
-	`id` text PRIMARY KEY,
+	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
 	`token_hash` text NOT NULL UNIQUE,
 	`paired_at` text NOT NULL
