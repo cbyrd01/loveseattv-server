@@ -63,6 +63,9 @@ the port on the loopback address only, so devices can't reach the server around 
       - "127.0.0.1:${PORT:-8080}:${PORT:-8080}"
 ```
 
+Then run `docker compose up -d`: a running container keeps its old port mapping until Compose
+recreates it.
+
 If a device's token may have crossed a network in clear, revoke the device and pair it again.
 
 The endpoints and their rules are in [The HTTP API](api.md), and the error responses in

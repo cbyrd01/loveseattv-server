@@ -46,7 +46,9 @@ The OpenAPI document gives `maxLength: 64` as a guide; the code-point count is t
 ## Limits and errors
 
 A request body under `/api/v1/` may be at most 16 KiB; a larger one gets 413. Errors are
-`application/problem+json` (RFC 9457); [API problems](api-problems.md) lists the types.
+`application/problem+json` (RFC 9457); [API problems](api-problems.md) lists the types. The one
+exception is `GET /health`: when the database doesn't answer, it returns 503 with its usual
+`application/json` body and `"status": "unavailable"`.
 
 JSON uses camelCase names, and times are ISO 8601 in UTC with milliseconds, such as
 `2026-12-14T07:08:25.972Z`.
