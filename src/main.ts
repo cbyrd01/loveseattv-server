@@ -1,12 +1,18 @@
+import fs from "node:fs";
 import pkg from "../package.json" with { type: "json" };
 import { createApp } from "./app.ts";
-import { parseConfig } from "./config.ts";
 import { type Database, DatabaseOpenError, openDatabase } from "./db.ts";
 import { createLogger } from "./logger.ts";
 import { applyMigrations } from "./migrations.ts";
 import { startServer } from "./server.ts";
+import { OPTIONS_PATH } from "./startup/app-options.ts";
+import { realOps } from "./startup/data-dir.ts";
+import { prepareStartup } from "./startup/prepare.ts";
 
-const parsed = parseConfig(process.env);
+const parsed = prepareStartup(process.env, {
+  readOptions: () => fs.readFileSync(OPTIONS_PATH, "utf8"),
+  ops: realOps,
+});
 if (!parsed.ok) {
   const logger = createLogger("fatal");
   for (const problem of parsed.problems) {
