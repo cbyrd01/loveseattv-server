@@ -8,6 +8,8 @@
 !tsconfig.json
 !vitest.config.ts
 !biome.json
+# Not needed to build; copied so the gate's Biome checks it, as the host lint did.
+!.claude/settings.json
 !src/
 !test/
 !openapi/

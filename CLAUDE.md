@@ -19,9 +19,10 @@ the build container and the runtime image. Profiles and the Together group come 
 
 - Once per clone: `mise install`, then `mise run setup` (dependencies through sfw, git hooks).
 - The local gate: `docker build --target gate .` (Biome, Knip, `tsc --noEmit` and Vitest, with
-  no network), then `mise run lint-shell lint-workflows hook-tests secrets` on the host.
-  CI runs the same two parts. `mise run gate` is the all-on-host variant (it runs Vitest on
-  the host), kept for the maintainer's hooks; don't use it for routine checks.
+  no network), then on the host
+  `mise run lint-shell ::: lint-workflows ::: hook-tests ::: secrets`. CI runs the same two
+  parts. `mise run gate` is the all-on-host variant (it runs Vitest on the host), kept for the
+  maintainer's hooks; don't use it for routine checks.
 - Tests: `scripts/test-in-container.sh [vitest args]`. Vitest and the server run only in
   containers; the hooks' Biome, `tsc` and Knip run on the host. `pnpm format` fixes formatting.
 - Installing dependencies: `mise run install` only. **Never `npm`, `npx`, `pnpm dlx` or a
