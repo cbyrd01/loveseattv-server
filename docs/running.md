@@ -42,6 +42,27 @@ If the server can't open the database it logs the path and exits with status 1.
 Keep the database on a local disk. SQLite's WAL mode doesn't work reliably on network
 filesystems such as NFS or SMB.
 
+## Permissions
+
+The image runs as uid 65532, and `/data` in the image is owned by 65532:0 with mode 0775. A
+named volume takes that ownership on first use. For a host folder, either `chown` it to
+65532 (as above) or run the container as the folder's owner:
+
+```sh
+docker run --user "$(id -u):$(id -g)" -v "$PWD/data:/data" ...
+```
+
+Any uid works if its group is 0 (`--user 1000:0`) and the folder is group-writable (0775),
+which covers platforms that assign an arbitrary uid. When the user can't write `/data`, the
+server logs this and exits with status 1:
+
+```
+the data folder /data is not writable by uid 1000 gid 1000: make it owned by that user, or run the container with --user set to the folder's owner
+```
+
+The Home Assistant app image starts as root instead, takes ownership of `/data` and drops to
+uid 65532 before it opens the database.
+
 ## Stopping
 
 On `SIGTERM` or `SIGINT` the server stops accepting connections and waits up to 8 seconds

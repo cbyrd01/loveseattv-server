@@ -15,3 +15,10 @@ the server names the variable and what it expects, then exits. It does not print
 The server reads secrets that later releases add (API keys and tokens) from the variable `X`,
 or from the file whose path is in `X_FILE`. The file form suits Docker secrets, which mount at
 `/run/secrets/<name>`.
+
+## As a Home Assistant app
+
+When `SUPERVISOR_TOKEN` is set and non-empty, the server runs in app mode and reads
+`/data/options.json`. The one option is `log_level`, which sets `LOG_LEVEL`, with the same
+values as the table above. An environment variable wins over the option. The database path
+(`/data/loveseattv.db`) and the port (`8080`) are fixed in the app.

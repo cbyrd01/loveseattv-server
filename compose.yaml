@@ -15,6 +15,8 @@ services:
       # with a top-level `secrets:` entry (file: ./secrets/tmdb_api_key) and
       # `secrets: [tmdb_api_key]` on this service.
     volumes:
+      # A named volume works as is. A bind mount needs `user: "<uid>:<gid>"` set to the
+      # folder's owner (see docs/running.md, Permissions).
       - data:/data
     read_only: true
     # SQLite needs a writable temp directory while the root filesystem is read-only.

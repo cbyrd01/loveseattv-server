@@ -73,7 +73,7 @@ RUN --network=none export CI=true \
 
 # Creates /data for the runtime stage: distroless has no shell to do it there.
 FROM base AS data-dir
-RUN mkdir /data
+RUN mkdir /data && chmod 0775 /data
 
 # What the person hosting runs: distroless Node, no shell, uid 65532, production dependencies
 # only. Its entrypoint is /nodejs/bin/node.
@@ -89,7 +89,7 @@ COPY --from=prod-deps /work/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
 COPY drizzle ./drizzle
-COPY --from=data-dir --chown=65532:65532 /data /data
+COPY --from=data-dir --chown=65532:0 --chmod=0775 /data /data
 ENV DATABASE_PATH=/data/loveseattv.db
 VOLUME /data
 EXPOSE 8080
@@ -97,3 +97,8 @@ USER 65532
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD ["/nodejs/bin/node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT ?? 8080}/health`, { signal: AbortSignal.timeout(4000) }).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 CMD ["src/main.ts"]
+
+# The Home Assistant app image: the standalone image, started as root so the server can take
+# over the root-owned /data the Supervisor mounts; it drops to 65532 before opening the database.
+FROM runtime AS runtime-ha
+USER 0
