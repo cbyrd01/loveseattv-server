@@ -5,11 +5,13 @@
 # - only the pull_request and push triggers (never pull_request_target or workflow_run), so a
 #   fork's code runs without secrets and with a read-only token;
 # - no permissions by default, contents: read per job, and checkout keeps no credentials;
-# - no caches or artifacts, so nothing one run writes is read by another;
+# - no caches or artifacts, so nothing one run writes is read by another (the image build
+#   starts clean too);
 # - every action pinned to a commit SHA and locked, with its own dependencies, in
 #   actions.lock (`gh actions-lock`; Dependabot updates both);
 # - each downloaded tool pinned: mise checked here against its sha256, the rest against
-#   mise.lock; packages installed through sfw from the frozen lockfile.
+#   mise.lock; base images pinned by digest; packages installed through sfw from the frozen
+#   lockfile inside the build container, whose gate stage runs with no network.
 name: CI
 
 on:
@@ -55,7 +57,20 @@ jobs:
         run: |
           mise trust mise.toml
           mise install
-      - name: Install the dependencies through sfw
-        run: mise run install
-      - name: Gate
-        run: mise run gate
+      - name: Container gate (Biome, Knip, tsc, Vitest; no network)
+        env:
+          # Read-only, for mise's downloads inside the build; passed as a build secret.
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: docker build --secret id=github_token,env=MISE_GITHUB_TOKEN --target gate .
+      - name: Runtime image (its Node must match the build stage's)
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: docker build --secret id=github_token,env=MISE_GITHUB_TOKEN --target runtime .
+      - name: Shell and workflow lint
+        run: |
+          mise run lint-shell
+          mise run lint-workflows
+      - name: Hook tests
+        run: mise run hook-tests
+      - name: Secret scan
+        run: mise run secrets

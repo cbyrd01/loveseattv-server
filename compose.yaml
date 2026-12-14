@@ -1,0 +1,26 @@
+# Example for running loveseattv-server. `docker compose up -d` builds the image and starts it.
+# Settings come from the environment or a `.env` file next to this one; see docs/configuration.md.
+services:
+  loveseattv-server:
+    build: .
+    image: loveseattv-server:local
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"
+    environment:
+      PORT: ${PORT:-8080}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Later releases read API keys and tokens as `X` or `X_FILE`. For the file form, mount
+      # a Docker secret from ./secrets/ (git-ignored) and point the variable at it:
+      #   TMDB_API_KEY_FILE: /run/secrets/tmdb_api_key
+      # with a top-level `secrets:` entry (file: ./secrets/tmdb_api_key) and
+      # `secrets: [tmdb_api_key]` on this service.
+    volumes:
+      - data:/data
+    read_only: true
+    # SQLite needs a writable temp directory while the root filesystem is read-only.
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+
+volumes:
+  data:

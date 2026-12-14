@@ -12,14 +12,19 @@ watch-event ledger (per profile, plus Together mode with `viewers: [...]`, with 
 attribution), and serves an OpenAPI-described HTTP API with a pluggable `PlaybackTarget`
 (streaming-app deep links now, local media servers such as Jellyfin later). It runs in Docker.
 
-**Status:** tooling only (Phase 2); no application code yet.
+**Status:** the scaffold slice is built: config, logger, SQLite, `/health`, the OpenAPI document,
+the build container and the runtime image. Profiles and the Together group come next, then pairing.
 
 ## Commands
 
 - Once per clone: `mise install`, then `mise run setup` (dependencies through sfw, git hooks).
-- `mise run gate`: Biome, Knip, `tsc --noEmit`, Vitest, ShellCheck and shfmt, zizmor, the hook
-  tests, gitleaks over the whole history.
-- `pnpm test -- <filter>` for some tests; `pnpm format` to fix formatting.
+- The local gate: `docker build --target gate .` (Biome, Knip, `tsc --noEmit` and Vitest, with
+  no network), then on the host
+  `mise run lint-shell ::: lint-workflows ::: hook-tests ::: secrets`. CI runs the same two
+  parts. `mise run gate` is the all-on-host variant (it runs Vitest on the host), kept for the
+  maintainer's hooks; don't use it for routine checks.
+- Tests: `scripts/test-in-container.sh [vitest args]`. Vitest and the server run only in
+  containers; the hooks' Biome, `tsc` and Knip run on the host. `pnpm format` fixes formatting.
 - Installing dependencies: `mise run install` only. **Never `npm`, `npx`, `pnpm dlx` or a
   bare `pnpm add`**: every download goes through Socket Firewall Free (`sfw pnpm …`).
 
@@ -27,15 +32,16 @@ attribution), and serves an OpenAPI-described HTTP API with a pluggable `Playbac
 
 - Node 26 LTS runs TypeScript directly: erasable syntax only (no `enum`, `namespace`,
   parameter properties or decorators), and relative imports end in `.ts`.
-- Hono with `@hono/zod-openapi`, Zod, Drizzle with better-sqlite3,
+- Hono 4 with `@hono/zod-openapi`, Zod, Drizzle 1.0 RC on `node:sqlite` (not better-sqlite3),
   `home-assistant-js-websocket`, pino. TMDB and Schedules Direct through `fetch`, no SDKs.
 - Vitest, with msw for HTTP; tests never reach the network.
 
 ## Engineering rules
 
 - **Bring your own key:** never commit, bundle, default or log an API key or token (TMDB,
-  Schedules Direct, Home Assistant). They come from the environment or a mounted config file;
-  only `.env.example` is committed.
+  Schedules Direct, Home Assistant). They come from the environment or a mounted config file,
+  read as `X` or `X_FILE`. No file with values is committed: `compose.yaml` and
+  `docs/configuration.md` document the variables.
 - **TMDB:** show the TMDB logo and "This product uses the TMDB API but is not endorsed or
   certified by TMDB."; credit watch-provider data to JustWatch; non-commercial use; cache at
   most 6 months.
@@ -54,7 +60,8 @@ The checks run as early as they can, so write to them rather than fixing afterwa
 
 - **Each edit:** a hook formats and lints the file (Biome; shfmt and ShellCheck; zizmor) and
   returns what's left. Fix it before the next edit. **Each stop:** `tsc` and Biome on changed
-  TypeScript. **Each commit:** the staged files' linters, and Knip. **CI:** all of `mise run gate`.
+  TypeScript. **Each commit:** the staged files' linters, and Knip. **CI:** the container gate
+  plus the host checks.
 - Limits the linters enforce as errors: functions at most 60 lines (tests exempt) and cognitive
   complexity at most 15; files at most 300 lines; no `any`; no `console` (pino); no unused
   files, exports or dependencies (Knip); no Biome warnings.
@@ -62,7 +69,7 @@ The checks run as early as they can, so write to them rather than fixing afterwa
   `mktemp -d "${TMPDIR:-/tmp}/name.XXXXXX"`: a bare `mktemp` on macOS ignores `TMPDIR`, which
   the sandbox sets. A `# shellcheck disable=` or `biome-ignore` carries
   its reason on the same line.
-- A task is done when `mise run gate` passes, with its output shown.
+- A task is done when the gate passes, with its output shown.
 
 ## Documentation and writing
 
@@ -120,7 +127,7 @@ These are guardrails against slips; only the maintainer changes them.
 - New behaviour: `superpowers:brainstorming`, then `superpowers:writing-plans`, then
   `superpowers:subagent-driven-development` (the `implementer` agent), test-first throughout.
   Specs and plans go in `notes/specs/` and `notes/plans/` (git-ignored, never committed).
-- Commit as often as is useful; each commit passes `mise run gate` (the pre-commit hook lints
+- Commit as often as is useful; each commit passes the local gate (the pre-commit hook lints
   the staged files).
 - Once per pull request, before opening it: `/simplify`, then `/code-review high`, fixing
   each finding, then the gate and the docs (see Documentation and writing). Don't rerun them

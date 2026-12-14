@@ -1,0 +1,50 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { Writable } from "node:stream";
+import { afterEach, beforeEach } from "vitest";
+import { createLogger, type Logger } from "../src/logger.ts";
+
+/** A stream that keeps what the logger writes, as text and as parsed JSON lines. */
+export function logSink() {
+  const chunks: string[] = [];
+  const stream = new Writable({
+    write(chunk, _encoding, callback) {
+      chunks.push(String(chunk));
+      callback();
+    },
+  });
+  const text = () => chunks.join("");
+  const lines = () =>
+    text()
+      .split("\n")
+      .filter((line) => line !== "")
+      .map((line) => JSON.parse(line));
+  return { stream, text, lines };
+}
+
+export function silentLogger(): Logger {
+  return createLogger("info", logSink().stream);
+}
+
+/** A fresh temporary directory for each test, removed afterwards. */
+export function useTempDir(prefix: string): () => string {
+  let dir = "";
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  });
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  return () => dir;
+}
+
+/** Runs `action` and returns what it threw, or undefined. */
+export function thrownBy(action: () => unknown): unknown {
+  try {
+    action();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+}
