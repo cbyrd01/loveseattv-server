@@ -2,7 +2,9 @@
 # Settings come from the environment or a `.env` file next to this one; see docs/configuration.md.
 services:
   loveseattv-server:
-    build: .
+    build:
+      context: .
+      target: runtime
     image: loveseattv-server:local
     ports:
       - "${PORT:-8080}:${PORT:-8080}"

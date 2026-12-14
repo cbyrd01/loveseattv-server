@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -7,7 +8,7 @@ import {
   prepareDataDir,
   realOps,
 } from "../../src/startup/data-dir.ts";
-import { useTempDir } from "../helpers.ts";
+import { thrownBy, useTempDir } from "../helpers.ts";
 
 type Fake = { ops: ProcessOps; calls: string[] };
 
@@ -52,8 +53,14 @@ function fake(options: {
 }
 
 describe("prepareDataDir", () => {
-  it("does nothing for an in-memory database", () => {
+  it("as root with an in-memory database, still drops to the app user", () => {
     const { ops, calls } = fake({ uid: 0 });
+    expect(prepareDataDir(":memory:", ops)).toEqual({ ok: true });
+    expect(calls).toEqual([`setgroups []`, `setgid ${APP_GID}`, `setuid ${APP_UID}`]);
+  });
+
+  it("as another user with an in-memory database, does nothing", () => {
+    const { ops, calls } = fake({ uid: 1000 });
     expect(prepareDataDir(":memory:", ops)).toEqual({ ok: true });
     expect(calls).toEqual([]);
   });
@@ -152,5 +159,14 @@ describe("realOps", () => {
     expect(realOps.writable(path.join(dir, "missing"))).toBe(false);
     realOps.mkdir(path.join(dir, "a", "b"));
     expect(realOps.exists(path.join(dir, "a", "b"))).toBe(true);
+  });
+
+  it("changes the owner of a symlink, never of what it points to", () => {
+    const link = path.join(tempDir(), "loveseattv.db-shm");
+    fs.symlinkSync(path.join(tempDir(), "missing"), link);
+    // Following the link would fail with ENOENT: its target doesn't exist.
+    expect(
+      thrownBy(() => realOps.chown(link, process.getuid?.() ?? 0, process.getgid?.() ?? 0)),
+    ).toBeUndefined();
   });
 });

@@ -32,7 +32,8 @@ export const realOps: ProcessOps = {
   mkdir: (dir) => {
     fs.mkdirSync(dir, { recursive: true });
   },
-  chown: (target, uid, gid) => fs.chownSync(target, uid, gid),
+  // Never follows a symlink: the app user owns the data folder and could plant one.
+  chown: (target, uid, gid) => fs.lchownSync(target, uid, gid),
   exists: (target) => fs.existsSync(target),
   writable: (dir) => {
     try {
@@ -56,6 +57,9 @@ function takeOwnership(dir: string, databasePath: string, ops: ProcessOps): void
     const file = databasePath + suffix;
     if (ops.exists(file)) ops.chown(file, APP_UID, APP_GID);
   }
+}
+
+function dropPrivileges(ops: ProcessOps): void {
   ops.setgroups([]);
   ops.setgid(APP_GID);
   ops.setuid(APP_UID);
@@ -70,19 +74,21 @@ function notWritable(dir: string, ops: ProcessOps): Result {
 }
 
 // Root creates the data folder, takes ownership of it and any existing database files,
-// then drops to the app user. Any other user must be able to create and write the folder.
+// then always drops to the app user. Any other user must be able to create and write the folder.
 export function prepareDataDir(databasePath: string, ops: ProcessOps): Result {
-  if (databasePath === ":memory:") return { ok: true };
+  const inMemory = databasePath === ":memory:";
   const dir = path.dirname(databasePath);
+  const root = ops.getuid() === 0;
   try {
-    if (ops.getuid() === 0) takeOwnership(dir, databasePath, ops);
-    else ops.mkdir(dir);
+    if (root && !inMemory) takeOwnership(dir, databasePath, ops);
+    if (root) dropPrivileges(ops);
+    else if (!inMemory) ops.mkdir(dir);
   } catch (error) {
-    if (ops.getuid() !== 0) return notWritable(dir, ops);
+    if (!root) return notWritable(dir, ops);
     return {
       ok: false,
       problem: `cannot take ownership of the data folder ${dir} or drop to uid ${APP_UID} (${errorCode(error)}): run the container as that user, or give it the privileges to chown the folder`,
     };
   }
-  return ops.writable(dir) ? { ok: true } : notWritable(dir, ops);
+  return inMemory || ops.writable(dir) ? { ok: true } : notWritable(dir, ops);
 }

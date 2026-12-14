@@ -25,7 +25,8 @@ rejects a value outside `fatal`, `error`, `warn`, `info`, `debug`, `trace` and `
 ## Data
 
 The Supervisor mounts the app's data folder at `/data`, and the database is
-`/data/loveseattv.db`. It is included in Home Assistant backups of the app.
+`/data/loveseattv.db`. It is included in Home Assistant backups of the app; Home Assistant stops
+the app while it takes one (`backup: cold`), so SQLite's files are copied at one moment.
 
 ## Running as root, then 65532
 

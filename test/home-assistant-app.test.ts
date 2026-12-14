@@ -17,13 +17,17 @@ describe("the Home Assistant app config", () => {
     "slug: loveseattv",
     "image: ghcr.io/cbyrd01/loveseattv-server-ha",
     "init: true",
-    "homeassistant_api: true",
+    "backup: cold",
   ])("has the line %s", (line) => {
     expect(hasLine(config, line)).toBe(true);
   });
 
   it("has no ingress keys", () => {
     expect(config).not.toMatch(/^ingress/m);
+  });
+
+  it("asks for no Home Assistant API access until the server uses it", () => {
+    expect(config).not.toMatch(/^homeassistant_api/m);
   });
 
   it("names the repository", () => {

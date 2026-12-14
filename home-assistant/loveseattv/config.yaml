@@ -8,7 +8,7 @@ arch:
   - amd64
 image: ghcr.io/cbyrd01/loveseattv-server-ha
 init: true
-homeassistant_api: true
+backup: cold
 ports:
   8080/tcp: 8080
 ports_description:

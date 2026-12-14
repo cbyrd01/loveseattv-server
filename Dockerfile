@@ -102,3 +102,6 @@ CMD ["src/main.ts"]
 # over the root-owned /data the Supervisor mounts; it drops to 65532 before opening the database.
 FROM runtime AS runtime-ha
 USER 0
+
+# The last stage is what a plain `docker build .` produces: the standalone image.
+FROM runtime
