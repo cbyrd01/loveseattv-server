@@ -45,7 +45,7 @@ export function registerDevices(
   const { orm, logger } = deps;
   app.openapi(getRoute, (c) => {
     const { id, name, pairedAt } = c.var.device;
-    return c.json({ deviceId: id, name, pairedAt }, 200);
+    return c.json({ deviceId: id, name, pairedAt }, 200, { "Cache-Control": "no-store" });
   });
   app.openapi(deleteRoute, (c) => {
     const { id } = c.var.device;

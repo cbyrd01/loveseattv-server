@@ -6,8 +6,9 @@ import { type Device, findDeviceByToken } from "./devices.ts";
 /** The Hono environment of every route behind the bearer middleware. */
 export type AuthEnv = { Variables: { device: Device } } & Env;
 
-// The scheme is case-insensitive (RFC 9110); the token is base64url with the `lstv_` prefix.
-const BEARER = /^bearer ([A-Za-z0-9_-]+)$/i;
+// The scheme is case-insensitive (RFC 9110) and one or more spaces may follow it (RFC 6750);
+// the token is base64url with the `lstv_` prefix.
+const BEARER = /^bearer +([A-Za-z0-9_-]+)$/i;
 
 /** Sets `c.var.device` from a valid bearer token, or answers 401 `unauthorized`. */
 export function bearerAuth(orm: NodeSQLiteDatabase): MiddlewareHandler<AuthEnv> {

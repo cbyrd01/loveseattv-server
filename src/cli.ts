@@ -37,4 +37,5 @@ try {
 } finally {
   database.close();
 }
-process.exit(code);
+// Not process.exit(): output still queued for a pipe would be cut off.
+process.exitCode = code;

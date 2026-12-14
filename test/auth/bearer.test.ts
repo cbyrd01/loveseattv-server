@@ -16,13 +16,7 @@ describe("bearer middleware", () => {
     const { app, pair, authed } = setupApp();
     const { token } = await pair();
     const unknown = `lstv_${"A".repeat(43)}`;
-    const headers: (string | undefined)[] = [
-      undefined,
-      "Basic abc",
-      "Bearer",
-      `Bearer  ${token}`,
-      `Bearer ${unknown}`,
-    ];
+    const headers: (string | undefined)[] = [undefined, "Basic abc", "Bearer", `Bearer ${unknown}`];
     for (const header of headers) {
       await expectUnauthorized(
         await app.request(path, header === undefined ? {} : { headers: { Authorization: header } }),
@@ -30,6 +24,13 @@ describe("bearer middleware", () => {
     }
     await authed(path, token, "DELETE");
     await expectUnauthorized(await authed(path, token));
+  });
+
+  it("accepts more than one space after the scheme (RFC 6750: 1*SP)", async () => {
+    const { app, pair } = setupApp();
+    const { token } = await pair();
+    const response = await app.request(path, { headers: { Authorization: `Bearer  ${token}` } });
+    expect(response.status).toBe(200);
   });
 
   it("accepts a lower-case scheme", async () => {

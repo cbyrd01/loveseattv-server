@@ -17,6 +17,7 @@ describe("device routes", () => {
     const { token, deviceId } = await pair(" Living room ");
     const response = await authed("/api/v1/devices/current", token);
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual({
       deviceId,
       name: "Living room",

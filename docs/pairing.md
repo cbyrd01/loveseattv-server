@@ -24,7 +24,8 @@ The command prints a code like this:
 Pairing code: 123 456 (expires 14:25 UTC, single use)
 ```
 
-Enter the six digits in the app. The space only makes the code easier to read; the app takes the six digits.
+Enter the six digits in the app. The space only makes the code easier to read; the app takes
+the six digits.
 
 - A code works for 10 minutes and once.
 - Five wrong guesses close the code. Run `pair` again for a new one.
@@ -53,4 +54,16 @@ The token travels in an `Authorization` header on every request. Over plain HTTP
 network path can read it. Put the server behind HTTPS before you pair a device outside a network
 you control: Tailscale Serve, or a reverse proxy with a certificate.
 
-Error responses from the pairing endpoint are described in [API problems](api-problems.md).
+A proxy doesn't close the server's own HTTP port. When the proxy runs on the same host, publish
+the port on the loopback address only, so devices can't reach the server around it. In
+`compose.yaml`:
+
+```yaml
+    ports:
+      - "127.0.0.1:${PORT:-8080}:${PORT:-8080}"
+```
+
+If a device's token may have crossed a network in clear, revoke the device and pair it again.
+
+The endpoints and their rules are in [The HTTP API](api.md), and the error responses in
+[API problems](api-problems.md).

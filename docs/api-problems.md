@@ -6,9 +6,10 @@ errors) use `type: "about:blank"`; read the status and `title`.
 
 ## validation-failed
 
-Status 400. A request body, query or path parameter failed validation. `errors` lists each
+Status 400. The request body failed validation, or isn't valid JSON. `errors` lists each
 failure as `{ pointer, detail }`, where `pointer` is an RFC 6901 JSON Pointer into the request
-body (`""` for the whole body, as when the body is not valid JSON). Fix the request and send it again.
+body (`""` for the whole body, as when the body is not valid JSON). Fix the request and send it
+again.
 
 ## invalid-code
 
@@ -17,7 +18,8 @@ say which. Ask for a new code if the user has none that is open.
 
 ## expired-code
 
-Status 400. The pairing code was valid but its time ran out. Ask for a new code.
+Status 400. The open pairing code has expired, whatever code was sent: the server checks the
+time before it compares the code. Ask for a new code.
 
 ## too-many-attempts
 

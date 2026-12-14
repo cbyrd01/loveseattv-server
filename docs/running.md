@@ -75,4 +75,6 @@ git pull
 docker compose up -d --build
 ```
 
-The `data` volume survives; `docker compose down -v` deletes it.
+The `data` volume survives; `docker compose down -v` deletes it. The server applies any new
+database migrations when it starts, and so does the `pair` command (see
+[Pairing a device](pairing.md)), so there is no separate migration step.
