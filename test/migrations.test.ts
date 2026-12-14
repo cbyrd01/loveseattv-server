@@ -29,7 +29,7 @@ describe("applyMigrations", () => {
         "insert into devices (id, name, token_hash, paired_at) values (null, 'Den', 'h', 'now')",
       ),
     );
-    expect(String((error as Error).cause)).toMatch(/NOT NULL/);
+    expect(String((error as Error).cause)).toMatch(/devices_id_not_null/);
     database.close();
   });
 

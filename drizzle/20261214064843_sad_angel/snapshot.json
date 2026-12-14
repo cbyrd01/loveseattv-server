@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "4c6b5633-1fd4-428b-a607-64e2fcbfbd90",
+  "id": "d2bfa661-8aad-4c3a-a35a-e148066b774c",
   "prevIds": ["00000000-0000-0000-0000-000000000000"],
   "ddl": [
     {
@@ -132,6 +132,12 @@
       "columns": ["token_hash"],
       "nameExplicit": false,
       "entityType": "uniques"
+    },
+    {
+      "table": "devices",
+      "name": "devices_id_not_null",
+      "value": "\"id\" IS NOT NULL",
+      "entityType": "checks"
     }
   ],
   "renames": []

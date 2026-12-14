@@ -1,4 +1,5 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const pairingCodes = sqliteTable("pairing_codes", {
   id: integer("id").primaryKey(),
@@ -9,9 +10,13 @@ export const pairingCodes = sqliteTable("pairing_codes", {
   usedAt: text("used_at"),
 });
 
-export const devices = sqliteTable("devices", {
-  id: text("id").notNull().primaryKey(),
-  name: text("name").notNull(),
-  tokenHash: text("token_hash").notNull().unique(),
-  pairedAt: text("paired_at").notNull(),
-});
+export const devices = sqliteTable(
+  "devices",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    pairedAt: text("paired_at").notNull(),
+  },
+  (table) => [check("devices_id_not_null", sql`${table.id} IS NOT NULL`)],
+);

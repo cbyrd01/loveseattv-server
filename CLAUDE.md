@@ -28,7 +28,7 @@ the build container and the runtime image. Profiles and the Together group come 
   `pnpm format` fixes formatting.
 - Migrations: after changing `src/schema.ts`, run `pnpm exec drizzle-kit generate`, then
   `pnpm format` (drizzle-kit writes `snapshot.json` unformatted and the gate's Biome checks
-  `drizzle/`). drizzle-kit drops `NOT NULL` from primary-key columns: add it to the SQL by hand.
+  `drizzle/`).
 - Installing dependencies: `mise run install` only. **Never `npm`, `npx`, `pnpm dlx` or a
   bare `pnpm add`**: every download goes through Socket Firewall Free (`sfw pnpm …`).
 
