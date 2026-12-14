@@ -6,3 +6,4 @@ server grows: installation, configuration, the API and the architecture.
 
 - [Writing style](writing-style.md): how everything here, and everything Claude writes for the
   project, is written.
+- [Configuration](configuration.md): the environment variables the server reads.
