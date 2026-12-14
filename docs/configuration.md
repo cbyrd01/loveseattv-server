@@ -12,6 +12,6 @@ the server names the variable and what it expects, then exits. It does not print
 
 ## Secrets
 
-Secrets that later releases add (API keys and tokens) are read from the variable `X`, or from
-a file whose path is in `X_FILE`. The file form suits Docker secrets, which mount at
+The server reads secrets that later releases add (API keys and tokens) from the variable `X`,
+or from the file whose path is in `X_FILE`. The file form suits Docker secrets, which mount at
 `/run/secrets/<name>`.

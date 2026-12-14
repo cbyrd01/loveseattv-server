@@ -45,8 +45,10 @@ filesystems such as NFS or SMB.
 ## Stopping
 
 On `SIGTERM` or `SIGINT` the server stops accepting connections and waits up to 8 seconds
-for open requests, then drops the rest and closes the database. That fits inside Docker's
-default 10 second stop timeout.
+for open requests, then drops the rest and closes the database. The 8 second deadline leaves
+about 2 seconds of Docker's default 10 second stop timeout. A stop with no open requests took
+0.15 seconds; a stop with a stuck connection has been tested inside the server process, not
+with `docker stop`.
 
 ## Health check
 
