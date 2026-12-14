@@ -42,7 +42,8 @@ cmd = data["tool_input"]["command"].strip()
 m = re.fullmatch(r"gh pr merge (\d+) --squash --match-head-commit ([0-9a-f]{40})", cmd)
 if not m:
     if MERGES.search(cmd):
-        decide("merge only with exactly gh pr merge <number> --squash --match-head-commit <head sha>")
+        decide("merge only with exactly gh pr merge <number> --squash --match-head-commit <head sha>, "
+               "as a command on its own (no pipe, redirect or second command)")
     decide()
 os.chdir(data.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR", "."))
 
