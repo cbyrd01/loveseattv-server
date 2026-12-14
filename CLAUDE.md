@@ -12,14 +12,16 @@ watch-event ledger (per profile, plus Together mode with `viewers: [...]`, with 
 attribution), and serves an OpenAPI-described HTTP API with a pluggable `PlaybackTarget`
 (streaming-app deep links now, local media servers such as Jellyfin later). It runs in Docker.
 
-**Status:** tooling only (Phase 2); no application code yet.
+**Status:** the scaffold slice: build container and test loop first, application code to follow.
 
 ## Commands
 
 - Once per clone: `mise install`, then `mise run setup` (dependencies through sfw, git hooks).
-- `mise run gate`: Biome, Knip, `tsc --noEmit`, Vitest, ShellCheck and shfmt, zizmor, the hook
-  tests, gitleaks over the whole history.
-- `pnpm test -- <filter>` for some tests; `pnpm format` to fix formatting.
+- The local gate: `docker build --target gate .` (Biome, Knip, `tsc --noEmit` and Vitest, with
+  no network), then `mise run lint-shell lint-workflows hook-tests secrets` on the host.
+  `mise run gate` runs everything on the host and is what CI runs.
+- Tests: `scripts/test-in-container.sh [vitest args]`. Vitest and the server run only in
+  containers; the hooks' Biome, `tsc` and Knip run on the host. `pnpm format` fixes formatting.
 - Installing dependencies: `mise run install` only. **Never `npm`, `npx`, `pnpm dlx` or a
   bare `pnpm add`**: every download goes through Socket Firewall Free (`sfw pnpm …`).
 
@@ -27,15 +29,16 @@ attribution), and serves an OpenAPI-described HTTP API with a pluggable `Playbac
 
 - Node 26 LTS runs TypeScript directly: erasable syntax only (no `enum`, `namespace`,
   parameter properties or decorators), and relative imports end in `.ts`.
-- Hono with `@hono/zod-openapi`, Zod, Drizzle with better-sqlite3,
+- Hono 4 with `@hono/zod-openapi`, Zod, Drizzle 1.0 RC on `node:sqlite` (not better-sqlite3),
   `home-assistant-js-websocket`, pino. TMDB and Schedules Direct through `fetch`, no SDKs.
 - Vitest, with msw for HTTP; tests never reach the network.
 
 ## Engineering rules
 
 - **Bring your own key:** never commit, bundle, default or log an API key or token (TMDB,
-  Schedules Direct, Home Assistant). They come from the environment or a mounted config file;
-  only `.env.example` is committed.
+  Schedules Direct, Home Assistant). They come from the environment or a mounted config file,
+  read as `X` or `X_FILE`. No file with values is committed: `compose.yaml` and
+  `docs/configuration.md` document the variables.
 - **TMDB:** show the TMDB logo and "This product uses the TMDB API but is not endorsed or
   certified by TMDB."; credit watch-provider data to JustWatch; non-commercial use; cache at
   most 6 months.
@@ -62,7 +65,7 @@ The checks run as early as they can, so write to them rather than fixing afterwa
   `mktemp -d "${TMPDIR:-/tmp}/name.XXXXXX"`: a bare `mktemp` on macOS ignores `TMPDIR`, which
   the sandbox sets. A `# shellcheck disable=` or `biome-ignore` carries
   its reason on the same line.
-- A task is done when `mise run gate` passes, with its output shown.
+- A task is done when the gate passes, with its output shown.
 
 ## Documentation and writing
 

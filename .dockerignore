@@ -1,0 +1,13 @@
+# Allow-list: only what the build needs. .env*, data/, notes/, node_modules/ and .git/ stay out.
+*
+!mise.toml
+!mise.lock
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+!vitest.config.ts
+!biome.json
+!src/
+!test/
+!openapi/
