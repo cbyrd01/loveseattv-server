@@ -33,6 +33,22 @@ describe("applyMigrations", () => {
     database.close();
   });
 
+  it("deletes a profile's group memberships with the profile", () => {
+    const database = testDatabase();
+    database.orm.run(
+      "insert into profiles (id, name, avatar, created_at) values ('p1', 'Sam', '{}', '2026-12-14T00:00:00.000Z')",
+    );
+    database.orm.run(
+      "insert into watch_groups (id, key, name, avatar, created_at) values ('g1', null, 'Movie night', '{}', '2026-12-14T00:00:00.000Z')",
+    );
+    database.orm.run(
+      "insert into watch_group_members (group_id, profile_id, added_at) values ('g1', 'p1', '2026-12-14T00:00:00.000Z')",
+    );
+    database.orm.run("delete from profiles where id = 'p1'");
+    expect(database.orm.all("select * from watch_group_members")).toEqual([]);
+    database.close();
+  });
+
   it("is a no-op the second time", () => {
     const database = testDatabase();
     expect(() => applyMigrations(database)).not.toThrow();
