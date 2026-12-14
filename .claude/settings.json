@@ -124,5 +124,21 @@
         ]
       }
     ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "excludedCommands": ["git push *", "git fetch *", "git pull *", "gh *", "hc *"],
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "github.com",
+        "api.github.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com"
+      ]
+    },
+    "filesystem": {
+      "allowWrite": ["~/Library/pnpm", "~/.local/share/mise", "~/Library/Caches/mise"]
+    }
   }
 }
