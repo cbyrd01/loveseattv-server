@@ -62,6 +62,10 @@ jobs:
           # Read-only, for mise's downloads inside the build; passed as a build secret.
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: docker build --secret id=github_token,env=MISE_GITHUB_TOKEN --target gate .
+      - name: Runtime image (its Node must match the build stage's)
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: docker build --secret id=github_token,env=MISE_GITHUB_TOKEN --target runtime .
       - name: Shell and workflow lint
         run: |
           mise run lint-shell

@@ -3,7 +3,9 @@ import type { LogLevel } from "./config.ts";
 
 export type Logger = PinoLogger;
 
-// Removed from every line, so a secret passed to the logger by mistake never reaches the output.
+// Removed from every line: these keys at the top level or one level deep, and the request's
+// auth headers. Deeper keys, other names and secrets inside messages are not covered, so code
+// that logs an object holding a credential adds its path here.
 const REDACTED_PATHS = [
   "req.headers.authorization",
   "req.headers.cookie",

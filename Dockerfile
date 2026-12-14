@@ -15,7 +15,6 @@ ARG MISE_SHA256_AMD64=073b574ef96a105ce36b0a7cfd714f5f2030b4da6639a5189e08cf95d3
 ARG MISE_SHA256_ARM64=b9feb492d97f0005cb26c6f3be4a7f217cd14937be6d3eae1214254e1cf2a8b6
 ENV MISE_DATA_DIR=/opt/mise \
     MISE_YES=1 \
-    PNPM_STORE_DIR=/pnpm-store \
     PATH=/opt/mise/shims:/usr/local/mise/bin:$PATH
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 RUN apt-get update \
@@ -39,19 +38,17 @@ RUN --mount=type=secret,id=github_token,env=MISE_GITHUB_TOKEN \
     && mise install pnpm github:SocketDev/sfw-free \
     && mise reshim
 
-# Every package download goes through sfw. Later stages read only the cache this one fills.
+# Every package download goes through sfw. The store stays in this layer, so the offline
+# installs below read exactly what this stage fetched.
 FROM toolchain AS fetch
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
-    sfw pnpm fetch
+RUN sfw pnpm fetch
 
 FROM fetch AS deps
-RUN --network=none --mount=type=cache,id=pnpm-store,target=/pnpm-store \
-    pnpm install --offline --frozen-lockfile
+RUN --network=none pnpm install --offline --frozen-lockfile
 
 FROM fetch AS prod-deps
-RUN --network=none --mount=type=cache,id=pnpm-store,target=/pnpm-store \
-    pnpm install --offline --frozen-lockfile --prod
+RUN --network=none pnpm install --offline --frozen-lockfile --prod
 
 # The container gate: lint, dead code, types and tests, with no network. CI=true makes Vitest
 # fail on a missing snapshot instead of writing it. There is no .git, so Biome runs without VCS.
