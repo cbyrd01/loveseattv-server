@@ -40,7 +40,12 @@ try {
 }
 
 try {
-  const app = createApp({ logger, ping: () => database.ping(), version: pkg.version });
+  const app = createApp({
+    logger,
+    ping: () => database.ping(),
+    version: pkg.version,
+    orm: database.orm,
+  });
   const server = await startServer({ app, config, database });
   logger.info({ host: config.host, port: server.port }, "listening");
 

@@ -3,7 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import { createLogger } from "../src/logger.ts";
-import { logSink } from "./helpers.ts";
+import { logSink, testDatabase } from "./helpers.ts";
 
 function setup() {
   const sink = logSink();
@@ -11,6 +11,7 @@ function setup() {
     logger: createLogger("info", sink.stream),
     ping: () => true,
     version: "0.1.0",
+    orm: testDatabase().orm,
   });
   return { app, text: sink.text, lines: sink.lines };
 }

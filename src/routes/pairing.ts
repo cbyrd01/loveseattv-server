@@ -1,0 +1,61 @@
+import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
+import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
+import type { AuthEnv } from "../auth/bearer.ts";
+import { DeviceNameSchema } from "../auth/device-name.ts";
+import { redeemCode } from "../auth/pairing.ts";
+import type { Logger } from "../logger.ts";
+import { problem } from "../problem.ts";
+
+const RequestSchema = z
+  .object({
+    code: z.string().regex(/^[0-9]{6}$/, "must be six digits"),
+    deviceName: DeviceNameSchema,
+  })
+  .openapi("PairingRequest");
+
+const ResultSchema = z.object({ token: z.string(), deviceId: z.string() }).openapi("PairingResult");
+
+const pairingRoute = createRoute({
+  method: "post",
+  path: "/api/v1/pairing",
+  summary: "Pair a device with the code the host printed",
+  request: { body: { content: { "application/json": { schema: RequestSchema } }, required: true } },
+  responses: {
+    201: {
+      description: "Paired. The token is shown once.",
+      content: { "application/json": { schema: ResultSchema } },
+    },
+    // No `content` here: it lets the handler return `problem()` responses untyped.
+    400: { description: "Problem: validation-failed, invalid-code or expired-code." },
+    429: { description: "Problem: too-many-attempts. The code is closed." },
+  },
+});
+
+const TITLES = {
+  "invalid-code": "Bad Request",
+  "expired-code": "Bad Request",
+  "too-many-attempts": "Too Many Requests",
+} as const;
+
+export function registerPairing(
+  app: OpenAPIHono<AuthEnv>,
+  deps: { orm: NodeSQLiteDatabase; now: () => Date; logger: Logger },
+): void {
+  const { orm, now, logger } = deps;
+  app.openapi(pairingRoute, (c) => {
+    const { code, deviceName } = c.req.valid("json");
+    const result = redeemCode(orm, now(), code, deviceName);
+    if (result.ok) {
+      logger.info({ deviceId: result.deviceId }, "device paired");
+      return c.json({ token: result.token, deviceId: result.deviceId }, 201);
+    }
+    if (result.reason === "too-many-attempts") {
+      logger.warn({ failedAttempts: result.failedAttempts }, "pairing code closed");
+      return problem(429, TITLES[result.reason], { type: result.reason });
+    }
+    if (result.reason === "invalid-code" && result.failedAttempts !== undefined) {
+      logger.warn({ failedAttempts: result.failedAttempts }, "wrong pairing code");
+    }
+    return problem(400, TITLES[result.reason], { type: result.reason });
+  });
+}

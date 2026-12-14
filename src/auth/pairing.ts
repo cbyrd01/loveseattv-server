@@ -9,11 +9,9 @@ const MAX_FAILED_ATTEMPTS = 5;
 
 export type RedeemResult =
   | { ok: true; token: string; deviceId: string }
-  | {
-      ok: false;
-      reason: "invalid-code" | "expired-code" | "too-many-attempts";
-      failedAttempts?: number;
-    };
+  | { ok: false; reason: "expired-code" }
+  | { ok: false; reason: "invalid-code"; failedAttempts?: number }
+  | { ok: false; reason: "too-many-attempts"; failedAttempts: number };
 
 /** Replaces any earlier code with a new one; at most one row stays in `pairing_codes`. */
 export function startPairing(
@@ -59,14 +57,14 @@ export function redeemCode(
         return { ok: false, reason: "expired-code" };
       }
       if (row.failedAttempts >= MAX_FAILED_ATTEMPTS) {
-        return { ok: false, reason: "too-many-attempts" };
+        return { ok: false, reason: "too-many-attempts", failedAttempts: row.failedAttempts };
       }
       const where = eq(pairingCodes.id, row.id);
       if (!hashesMatch(sha256Hex(code), row.codeHash)) {
         const failedAttempts = row.failedAttempts + 1;
         tx.update(pairingCodes).set({ failedAttempts }).where(where).run();
         if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
-          return { ok: false, reason: "too-many-attempts" };
+          return { ok: false, reason: "too-many-attempts", failedAttempts };
         }
         return { ok: false, reason: "invalid-code", failedAttempts };
       }

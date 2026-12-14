@@ -10,7 +10,12 @@ type App = ReturnType<typeof createApp>;
 
 async function start(shutdownTimeoutMs?: number, addRoutes?: (app: App) => void) {
   const database = openDatabase(":memory:");
-  const app = createApp({ logger: silentLogger(), ping: () => database.ping(), version: "0.1.0" });
+  const app = createApp({
+    logger: silentLogger(),
+    ping: () => database.ping(),
+    version: "0.1.0",
+    orm: database.orm,
+  });
   addRoutes?.(app);
   const server = await startServer({
     app,

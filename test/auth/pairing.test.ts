@@ -84,8 +84,13 @@ describe("startPairing and redeemCode", () => {
     expect(redeemCode(orm, T0, wrongCode(code), "TV")).toEqual({
       ok: false,
       reason: "too-many-attempts",
+      failedAttempts: 5,
     });
-    expect(redeemCode(orm, T0, code, "TV")).toEqual({ ok: false, reason: "too-many-attempts" });
+    expect(redeemCode(orm, T0, code, "TV")).toEqual({
+      ok: false,
+      reason: "too-many-attempts",
+      failedAttempts: 5,
+    });
     expect(listDevices(orm)).toEqual([]);
   });
 
