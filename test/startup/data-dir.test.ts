@@ -1,0 +1,124 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  APP_GID,
+  APP_UID,
+  type ProcessOps,
+  prepareDataDir,
+  realOps,
+} from "../../src/startup/data-dir.ts";
+
+type Fake = { ops: ProcessOps; calls: string[] };
+
+function fake(options: {
+  uid: number;
+  gid?: number;
+  existing?: string[];
+  writable?: boolean;
+  chownError?: Error;
+}): Fake {
+  const calls: string[] = [];
+  const existing = options.existing ?? [];
+  const ops: ProcessOps = {
+    getuid: () => options.uid,
+    getgid: () => options.gid ?? options.uid,
+    chown: (path, uid, gid) => {
+      calls.push(`chown ${path} ${uid} ${gid}`);
+      if (options.chownError) throw options.chownError;
+    },
+    exists: (path) => existing.includes(path),
+    writable: (dir) => {
+      calls.push(`writable ${dir}`);
+      return options.writable ?? true;
+    },
+    setgroups: (groups) => calls.push(`setgroups ${JSON.stringify(groups)}`),
+    setgid: (gid) => calls.push(`setgid ${gid}`),
+    setuid: (uid) => calls.push(`setuid ${uid}`),
+  };
+  return { ops, calls };
+}
+
+describe("prepareDataDir", () => {
+  it("does nothing for an in-memory database", () => {
+    const { ops, calls } = fake({ uid: 0 });
+    expect(prepareDataDir(":memory:", ops)).toEqual({ ok: true });
+    expect(calls).toEqual([]);
+  });
+
+  it("as root, takes ownership then drops to the app user", () => {
+    const { ops, calls } = fake({
+      uid: 0,
+      existing: ["/data/loveseattv.db", "/data/loveseattv.db-wal"],
+    });
+    expect(prepareDataDir("/data/loveseattv.db", ops)).toEqual({ ok: true });
+    expect(calls).toEqual([
+      `chown /data ${APP_UID} ${APP_GID}`,
+      `chown /data/loveseattv.db ${APP_UID} ${APP_GID}`,
+      `chown /data/loveseattv.db-wal ${APP_UID} ${APP_GID}`,
+      "setgroups []",
+      `setgid ${APP_GID}`,
+      `setuid ${APP_UID}`,
+      "writable /data",
+    ]);
+  });
+
+  it("as another user, never changes owner or identity", () => {
+    const { ops, calls } = fake({ uid: 1000 });
+    expect(prepareDataDir("/data/loveseattv.db", ops)).toEqual({ ok: true });
+    expect(calls).toEqual(["writable /data"]);
+  });
+
+  it("reports an unwritable folder", () => {
+    const { ops } = fake({ uid: 1000, gid: 1000, writable: false });
+    expect(prepareDataDir("/data/loveseattv.db", ops)).toEqual({
+      ok: false,
+      problem:
+        "the data folder /data is not writable by uid 1000 gid 1000: make it owned by that user, or run the container with --user set to the folder's owner",
+    });
+  });
+
+  it("reports a failed chown without dropping privileges", () => {
+    const { ops, calls } = fake({
+      uid: 0,
+      chownError: Object.assign(new Error("denied"), { code: "EPERM" }),
+    });
+    const result = prepareDataDir("/data/loveseattv.db", ops);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.problem).toContain("/data");
+      expect(result.problem).toContain("cannot take ownership");
+    }
+    expect(calls.some((call) => call.startsWith("setuid"))).toBe(false);
+  });
+});
+
+describe("realOps", () => {
+  it("backs every operation with a function", () => {
+    for (const name of [
+      "getuid",
+      "getgid",
+      "chown",
+      "exists",
+      "writable",
+      "setgroups",
+      "setgid",
+      "setuid",
+    ] as const) {
+      expect(typeof realOps[name]).toBe("function");
+    }
+  });
+
+  it("checks the file system", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "data-dir."));
+    try {
+      expect(realOps.exists("/")).toBe(true);
+      expect(realOps.exists(path.join(dir, "missing"))).toBe(false);
+      expect(realOps.writable(dir)).toBe(true);
+      expect(realOps.writable(path.join(dir, "missing"))).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true });
+    }
+  });
+});
