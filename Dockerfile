@@ -5,8 +5,10 @@
 # bump both together.
 ARG NODE_VERSION=26.15.0
 
+FROM node:${NODE_VERSION}-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS base
+
 # Node's image supplies node; mise supplies the two other tools (pnpm and sfw), from mise.lock.
-FROM node:${NODE_VERSION}-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS toolchain
+FROM base AS toolchain
 ARG TARGETARCH
 ARG MISE_VERSION=v2026.12.6
 ARG MISE_SHA256_AMD64=073b574ef96a105ce36b0a7cfd714f5f2030b4da6639a5189e08cf95d32377a8
@@ -64,7 +66,7 @@ RUN --network=none export CI=true \
     && pnpm run test
 
 # Creates /data for the runtime stage: distroless has no shell to do it there.
-FROM toolchain AS data-dir
+FROM base AS data-dir
 RUN mkdir /data
 
 # What the person hosting runs: distroless Node, no shell, uid 65532, production dependencies

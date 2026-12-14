@@ -1,26 +1,22 @@
 import net from "node:net";
-import { Writable } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
+import { createApp } from "../src/app.ts";
 import { openDatabase } from "../src/db.ts";
-import { createLogger } from "../src/logger.ts";
-import { type ServerOptions, startServer } from "../src/server.ts";
+import { startServer } from "../src/server.ts";
+import { silentLogger } from "./helpers.ts";
 
-const silent = new Writable({
-  write(_chunk, _encoding, callback) {
-    callback();
-  },
-});
+type App = ReturnType<typeof createApp>;
 
-async function start(shutdownTimeoutMs?: number, configureApp?: ServerOptions["configureApp"]) {
+async function start(shutdownTimeoutMs?: number, addRoutes?: (app: App) => void) {
   const database = openDatabase(":memory:");
+  const app = createApp({ logger: silentLogger(), ping: () => database.ping(), version: "0.1.0" });
+  addRoutes?.(app);
   const server = await startServer({
-    config: { port: 0, host: "127.0.0.1", logLevel: "silent", databasePath: ":memory:" },
-    logger: createLogger("info", silent),
+    app,
+    config: { port: 0, host: "127.0.0.1" },
     database,
-    version: "0.1.0",
     shutdownTimeoutMs,
-    configureApp,
   });
   return { database, server };
 }

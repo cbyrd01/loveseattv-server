@@ -1,16 +1,9 @@
-import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
-import { createLogger } from "../src/logger.ts";
-
-const silent = new Writable({
-  write(_chunk, _encoding, callback) {
-    callback();
-  },
-});
+import { silentLogger } from "./helpers.ts";
 
 function appWithPing(ping: () => boolean) {
-  return createApp({ logger: createLogger("info", silent), ping, version: "0.1.0" });
+  return createApp({ logger: silentLogger(), ping, version: "0.1.0" });
 }
 
 describe("GET /health", () => {

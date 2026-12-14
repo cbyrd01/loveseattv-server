@@ -1,18 +1,10 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { useTempDir } from "./helpers.ts";
 
-let dir: string;
-
-beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "loveseattv-main-"));
-});
-
-afterEach(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
-});
+const tempDir = useTempDir("loveseattv-main-");
 
 function runMain(env: Record<string, string>) {
   const result = spawnSync(process.execPath, ["src/main.ts"], {
@@ -32,7 +24,7 @@ describe("src/main.ts", () => {
   });
 
   it("exits 1 naming the path when the database cannot be opened", () => {
-    const blocker = path.join(dir, "file");
+    const blocker = path.join(tempDir(), "file");
     fs.writeFileSync(blocker, "");
     const databasePath = path.join(blocker, "db.sqlite");
     const { status, output } = runMain({ DATABASE_PATH: databasePath, PORT: "8080" });

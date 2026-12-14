@@ -1,17 +1,6 @@
-import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { createLogger } from "../src/logger.ts";
-
-function collector() {
-  const chunks: string[] = [];
-  const stream = new Writable({
-    write(chunk, _encoding, callback) {
-      chunks.push(String(chunk));
-      callback();
-    },
-  });
-  return { stream, text: () => chunks.join(""), lines: () => chunks.join("").trim().split("\n") };
-}
+import { logSink } from "./helpers.ts";
 
 describe("createLogger", () => {
   it.each([
@@ -22,22 +11,22 @@ describe("createLogger", () => {
     ["authorization header", { req: { headers: { authorization: "Bearer abc" } } }, "Bearer abc"],
     ["cookie header", { req: { headers: { cookie: "sid=abc" } } }, "sid=abc"],
   ])("removes %s", (_name, fields, secret) => {
-    const out = collector();
+    const out = logSink();
     createLogger("info", out.stream).info(fields, "x");
     expect(out.text()).not.toContain(secret);
-    expect(JSON.parse(out.lines()[0] ?? "{}")).toMatchObject({ msg: "x" });
+    expect(out.lines()[0]).toMatchObject({ msg: "x" });
   });
 
   it("drops the key, not only the value", () => {
-    const out = collector();
+    const out = logSink();
     createLogger("info", out.stream).info({ token: "s3cret", keep: 1 }, "x");
-    const line = JSON.parse(out.lines()[0] ?? "{}");
+    const line = out.lines()[0];
     expect(line).not.toHaveProperty("token");
     expect(line.keep).toBe(1);
   });
 
   it("writes nothing below the level", () => {
-    const out = collector();
+    const out = logSink();
     createLogger("warn", out.stream).info("x");
     expect(out.text()).toBe("");
   });

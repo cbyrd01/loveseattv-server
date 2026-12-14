@@ -1,4 +1,5 @@
 import pkg from "../package.json" with { type: "json" };
+import { createApp } from "./app.ts";
 import { parseConfig } from "./config.ts";
 import { type Database, DatabaseOpenError, openDatabase } from "./db.ts";
 import { createLogger } from "./logger.ts";
@@ -30,7 +31,8 @@ try {
 }
 
 try {
-  const server = await startServer({ config, logger, database, version: pkg.version });
+  const app = createApp({ logger, ping: () => database.ping(), version: pkg.version });
+  const server = await startServer({ app, config, database });
   logger.info({ host: config.host, port: server.port }, "listening");
 
   const shutdown = (signal: string) => {

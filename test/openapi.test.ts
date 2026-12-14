@@ -1,19 +1,12 @@
-import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import pkg from "../package.json" with { type: "json" };
 import { createApp } from "../src/app.ts";
-import { createLogger } from "../src/logger.ts";
-
-const silent = new Writable({
-  write(_chunk, _encoding, callback) {
-    callback();
-  },
-});
+import { silentLogger } from "./helpers.ts";
 
 describe("GET /openapi.json", () => {
   it("serves the OpenAPI 3.1 document and matches the committed snapshot", async () => {
     const app = createApp({
-      logger: createLogger("info", silent),
+      logger: silentLogger(),
       ping: () => true,
       version: pkg.version,
     });

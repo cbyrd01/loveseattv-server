@@ -1,29 +1,16 @@
-import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import { createLogger } from "../src/logger.ts";
+import { logSink } from "./helpers.ts";
 
 function setup() {
-  const chunks: string[] = [];
-  const stream = new Writable({
-    write(chunk, _encoding, callback) {
-      chunks.push(String(chunk));
-      callback();
-    },
-  });
+  const sink = logSink();
   const app = createApp({
-    logger: createLogger("info", stream),
+    logger: createLogger("info", sink.stream),
     ping: () => true,
     version: "0.1.0",
   });
-  const text = () => chunks.join("");
-  const lines = () =>
-    text()
-      .trim()
-      .split("\n")
-      .filter((line) => line !== "")
-      .map((line) => JSON.parse(line));
-  return { app, text, lines };
+  return { app, text: sink.text, lines: sink.lines };
 }
 
 describe("createApp", () => {

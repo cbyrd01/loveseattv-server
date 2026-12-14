@@ -1,20 +1,12 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { sql } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { DatabaseOpenError, openDatabase } from "../src/db.ts";
+import { thrownBy, useTempDir } from "./helpers.ts";
 
-let dir: string;
-
-beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "loveseattv-"));
-});
-
-afterEach(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
-});
+const tempDir = useTempDir("loveseattv-");
 
 describe("openDatabase", () => {
   it("pings an in-memory database", () => {
@@ -30,7 +22,7 @@ describe("openDatabase", () => {
   });
 
   it("creates the parent directory and file, in WAL mode", () => {
-    const file = path.join(dir, "nested", "loveseattv.db");
+    const file = path.join(tempDir(), "nested", "loveseattv.db");
     const database = openDatabase(file);
     expect(database.ping()).toBe(true);
     expect(fs.existsSync(file)).toBe(true);
@@ -41,16 +33,10 @@ describe("openDatabase", () => {
   });
 
   it("throws DatabaseOpenError naming the path when the parent is a file", () => {
-    const blocker = path.join(dir, "file");
+    const blocker = path.join(tempDir(), "file");
     fs.writeFileSync(blocker, "");
     const input = path.join(blocker, "loveseattv.db");
-    const error = (() => {
-      try {
-        openDatabase(input);
-      } catch (caught) {
-        return caught;
-      }
-    })();
+    const error = thrownBy(() => openDatabase(input));
     expect(error).toBeInstanceOf(DatabaseOpenError);
     expect((error as DatabaseOpenError).path).toBe(input);
     expect((error as DatabaseOpenError).message).toContain(input);
@@ -66,16 +52,10 @@ describe("openDatabase", () => {
 
   // Root ignores file modes, so the database would stay writable.
   it.skipIf(process.getuid?.() === 0)("throws DatabaseOpenError for a read-only file", () => {
-    const file = path.join(dir, "readonly.db");
+    const file = path.join(tempDir(), "readonly.db");
     openDatabase(file).close();
     fs.chmodSync(file, 0o444);
-    const error = (() => {
-      try {
-        openDatabase(file);
-      } catch (caught) {
-        return caught;
-      }
-    })();
+    const error = thrownBy(() => openDatabase(file));
     expect(error).toBeInstanceOf(DatabaseOpenError);
     expect((error as DatabaseOpenError).path).toBe(file);
   });
