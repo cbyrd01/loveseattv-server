@@ -10,15 +10,16 @@ docker compose up -d
 ```
 
 `compose.yaml` builds the image as `loveseattv-server:local`, publishes port `8080` and keeps
-the database in a named volume, `data`, mounted at `/data`. Set `PORT`, `HOST` and `LOG_LEVEL`
+the database in a named volume, `data`, mounted at `/data`. Set `PORT` and `LOG_LEVEL`
 in the shell or in a `.env` file next to `compose.yaml` (see [Configuration](configuration.md)).
-The root filesystem is read-only; the server writes only to `/data`.
+The root filesystem is read-only; the server writes only to `/data` and to a `tmpfs` at `/tmp`,
+which SQLite uses for temporary files.
 
 ## With `docker run`
 
 ```sh
 docker build --target runtime -t loveseattv-server:local .
-docker run -d --name loveseattv-server --read-only \
+docker run -d --name loveseattv-server --read-only --tmpfs /tmp \
   -p 8080:8080 -v loveseattv-data:/data \
   --restart unless-stopped loveseattv-server:local
 ```
@@ -40,6 +41,12 @@ If the server can't open the database it logs the path and exits with status 1.
 
 Keep the database on a local disk. SQLite's WAL mode doesn't work reliably on network
 filesystems such as NFS or SMB.
+
+## Stopping
+
+On `SIGTERM` or `SIGINT` the server stops accepting connections and waits up to 8 seconds
+for open requests, then drops the rest and closes the database. That fits inside Docker's
+default 10 second stop timeout.
 
 ## Health check
 

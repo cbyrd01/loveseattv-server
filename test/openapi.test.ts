@@ -1,5 +1,6 @@
 import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
+import pkg from "../package.json" with { type: "json" };
 import { createApp } from "../src/app.ts";
 import { createLogger } from "../src/logger.ts";
 
@@ -14,7 +15,7 @@ describe("GET /openapi.json", () => {
     const app = createApp({
       logger: createLogger("info", silent),
       ping: () => true,
-      version: "0.1.0",
+      version: pkg.version,
     });
     const response = await app.request("/openapi.json");
     expect(response.status).toBe(200);

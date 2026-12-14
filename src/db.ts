@@ -24,6 +24,16 @@ export class DatabaseOpenError extends Error {
 
 const IN_MEMORY = ":memory:";
 
+// BEGIN IMMEDIATE alone succeeds on a read-only file; rewriting the header value is what fails.
+// The rollback leaves the database unchanged.
+function probeWritable(client: DatabaseSync): void {
+  const row = client.prepare("PRAGMA user_version").get();
+  const version = Number(row?.["user_version"] ?? 0);
+  client.exec("BEGIN IMMEDIATE");
+  client.exec(`PRAGMA user_version = ${version}`);
+  client.exec("ROLLBACK");
+}
+
 function openClient(dbPath: string): DatabaseSync {
   const onDisk = dbPath !== IN_MEMORY;
   if (onDisk) {
@@ -36,6 +46,7 @@ function openClient(dbPath: string): DatabaseSync {
     }
     client.exec("PRAGMA foreign_keys = ON");
     client.exec("PRAGMA busy_timeout = 5000");
+    probeWritable(client);
   } catch (error) {
     client.close();
     throw error;
