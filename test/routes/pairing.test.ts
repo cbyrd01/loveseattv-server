@@ -9,6 +9,9 @@ describe("POST /api/v1/pairing", () => {
     const { code } = startPairing(orm, clock.now);
     const response = await post(code, " Living room ");
     expect(response.status).toBe(201);
+    // RFC 6749 §5.1: a response carrying a token must not be cached.
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("pragma")).toBe("no-cache");
     const body = (await response.json()) as { token: string; deviceId: string };
     expect(body.token).toMatch(/^lstv_[A-Za-z0-9_-]{43}$/);
     const current = await authed("/api/v1/devices/current", body.token);

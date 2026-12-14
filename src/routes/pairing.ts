@@ -59,7 +59,11 @@ export function registerPairing(
     const result = redeemCode(orm, now(), code, deviceName);
     if (result.ok) {
       logger.info({ deviceId: result.deviceId }, "device paired");
-      return c.json({ token: result.token, deviceId: result.deviceId }, 201);
+      // RFC 6749 §5.1: a response carrying a token must not be cached, by a proxy or anything else.
+      return c.json({ token: result.token, deviceId: result.deviceId }, 201, {
+        "Cache-Control": "no-store",
+        Pragma: "no-cache",
+      });
     }
     if (result.reason === "too-many-attempts") {
       logger.warn({ failedAttempts: result.failedAttempts }, "pairing code closed");
