@@ -1,7 +1,7 @@
 # Configuration
 
 The server reads its settings from environment variables. If one is set to something invalid,
-the server names the variable and what it expects, then exits. It never prints the value.
+the server names the variable and what it expects, then exits. It does not print the rejected value.
 
 | Variable | Default | What it does | Valid values |
 |---|---|---|---|

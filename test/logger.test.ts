@@ -17,7 +17,7 @@ describe("createLogger", () => {
     expect(out.lines()[0]).toMatchObject({ msg: "x" });
   });
 
-  it("drops the key, not only the value", () => {
+  it("removes the token key along with its value", () => {
     const out = logSink();
     createLogger("info", out.stream).info({ token: "s3cret", keep: 1 }, "x");
     const line = out.lines()[0];

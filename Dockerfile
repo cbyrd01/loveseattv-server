@@ -1,11 +1,15 @@
 # Build container. `docker build --target gate .` runs the checks; the stages `toolchain`,
 # `fetch`, `deps` and `prod-deps` feed the test loop and the runtime image.
 
-# One Node version for the build stage and the runtime check. The digest pins the build image;
-# bump both together.
+# One Node version for the build and runtime stages; each fails the build when its node differs.
+# The digests decide what node is, so a digest bump changes NODE_VERSION with it.
 ARG NODE_VERSION=26.15.0
 
 FROM node:${NODE_VERSION}-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS base
+ARG NODE_VERSION
+RUN if [ "$(node --version)" != "v${NODE_VERSION}" ]; then \
+        echo "build node $(node --version), expected v${NODE_VERSION}" >&2; exit 1; \
+    fi
 
 # Node's image supplies node; mise supplies the two other tools (pnpm and sfw), from mise.lock.
 FROM base AS toolchain
@@ -38,8 +42,8 @@ RUN --mount=type=secret,id=github_token,env=MISE_GITHUB_TOKEN \
     && mise install pnpm github:SocketDev/sfw-free \
     && mise reshim
 
-# Every package download goes through sfw. The store stays in this layer, so the offline
-# installs below read exactly what this stage fetched.
+# The npm packages download here, through sfw (apt and the mise tarball above do not). The store
+# stays in this layer, so the offline installs below read exactly what this stage fetched.
 FROM toolchain AS fetch
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN sfw pnpm fetch
