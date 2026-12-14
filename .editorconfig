@@ -11,6 +11,10 @@ indent_size = 2
 [*.swift]
 indent_size = 4
 
+[{**.sh,scripts/git-hooks/*}]
+indent_size = 4
+switch_case_indent = true
+
 [*.md]
 trim_trailing_whitespace = false
 

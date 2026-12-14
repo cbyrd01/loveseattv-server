@@ -1,0 +1,3 @@
+# ShellCheck follows the hooks' `. "$(dirname "$0")/lib.sh"` to the file beside them.
+source-path=SCRIPTDIR
+external-sources=true

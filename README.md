@@ -21,6 +21,10 @@ LoveseatTV ships no API keys. To run it you supply your own:
 This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming
 availability data is provided by JustWatch.
 
+## Documentation
+
+See [docs/](docs/README.md).
+
 ## Development
 
 `mise install && mise run setup`, then `mise run gate`. See [CLAUDE.md](CLAUDE.md) for the

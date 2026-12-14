@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews every pull request. Its approval is the one review main's ruleset requires,
+# and Claude merges only with it (CLAUDE.md, Merging). Only the maintainer changes this file.
+language: en-US
+tone_instructions: "Be direct and specific. Name the CLAUDE.md rule a finding rests on."
+reviews:
+  # chill: defects and CLAUDE.md breaches, not every nit. Reviews converge (CLAUDE.md).
+  profile: chill
+  poem: false
+  in_progress_fortune: false
+  # A review that errors fails the check instead of passing it.
+  fail_commit_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+  auto_approvals:
+    enabled: true
+    # Any open actionable finding blocks approval (no min_blocking_severity). Above moderate
+    # merge risk, CodeRabbit doesn't approve: the change waits for the maintainer.
+    max_merge_risk: moderate
+    # The author can't approve or resolve by command: Claude's comments come from the
+    # maintainer's account, and approval must come from the review itself.
+    allow_author_approval: false
+  path_instructions:
+    - path: "**/*.ts"
+      instructions: >-
+        Follow CLAUDE.md: erasable TypeScript only (no enum, namespace, parameter properties or decorators); relative imports end in .ts; strict types, no any; parse everything from Home Assistant, TMDB, Schedules Direct and API clients with Zod at the boundary; never hardcode, default or log a key or token; tests never reach the network (msw); files at most 300 lines.
+    - path: "{package.json,pnpm-workspace.yaml,pnpm-lock.yaml,mise.toml,mise.lock}"
+      instructions: >-
+        Supply chain. A new, replaced or major-upgraded dependency needs the maintainer's explicit approval (CLAUDE.md, Dependencies); flag versions younger than the 3-day cooldown and any weakened pnpm setting (minimumReleaseAge, trustPolicy, strictDepBuilds, allowBuilds, blockExoticSubdeps, verifyDepsBeforeRun).
+    - path: ".github/workflows/**"
+      instructions: >-
+        Least privilege: permissions {} at the top and per-job grants; never pull_request_target or workflow_run; checkout with persist-credentials: false; no caches or artifacts; every action referenced by full version tag and locked in .github/workflows/actions.lock.
+    - path: "{.claude/**,scripts/**,.github/**,.coderabbit.yaml,.gitleaks.toml,.gitleaksignore,.gitignore,mise.toml,docs/writing-style.md,**/biome.json,**/biome.jsonc,knip.*,.knip.*,**/.shellcheckrc,**/.editorconfig,**/.swiftlint.yml,**/.swift-format}"
+      instructions: >-
+        Guardrails. Flag a change that weakens a deny rule, a hook, a linter rule, the merge gate or secret scanning. The hooks catch slips by a cooperative agent; they are not a sandbox (CLAUDE.md, Reviews converge). Do not report ways to get past a hook that need deliberate evasion (quoting tricks, globs, substitutions, aliases, interpreters, encoded commands): main's ruleset and the maintainer's auto-mode rules cover those.
+  pre_merge_checks:
+    custom_checks:
+      - name: Documentation
+        mode: error
+        instructions: >-
+          Fail when the pull request changes what a user or contributor does or sees (setup, configuration or environment variables, commands, the HTTP API, behaviour, dependencies a user installs, or the system's structure: containers, integrations and how they connect) and README.md, docs/ or CLAUDE.md does not reflect it in the same pull request. A structural change must also update the architecture model in docs/architecture/ once it exists. Pass when nothing user- or contributor-facing changes, such as a refactor, tests or internal tooling.
+      - name: Writing style
+        mode: warning
+        instructions: >-
+          Check the prose this pull request adds or changes (Markdown, code comments, the title and description) against docs/writing-style.md. Fail on the words and phrases it lists to avoid, em dashes, emoji, manufactured contrast, relative dates in text meant to be read later, and claims larger than the evidence. Quote each instance and propose a rewrite. Leave out the attribution Claude Code appends (the "Generated with Claude Code" line with its robot emoji, and the Co-Authored-By and Claude-Session trailers): the project requires it.
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - CLAUDE.md
+      - docs/writing-style.md
+chat:
+  auto_reply: true

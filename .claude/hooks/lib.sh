@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Shared helpers for the Claude Code hooks. Source it; don't run it.
 # Each hook reads its JSON payload from stdin once into $payload.
 
@@ -24,8 +25,17 @@ for path in sys.argv[1:]:
 # (set it first with `fields cwd`), so a git worktree is used rather than the main checkout.
 cd_project() {
     cd "${cwd:-${CLAUDE_PROJECT_DIR:-.}}" 2>/dev/null || return 1
-    top=$(git rev-parse --show-toplevel 2>/dev/null) && cd "$top"
+    if top=$(git rev-parse --show-toplevel 2>/dev/null); then cd "$top" || return 1; fi
     return 0
+}
+
+# changed_files [PATHSPEC...]: the files that differ from HEAD, tracked or untracked, one per line.
+# -z: git otherwise quotes non-ASCII names, which no pattern would match.
+changed_files() {
+    {
+        git diff HEAD --name-only -z -- "$@"
+        git ls-files --others --exclude-standard -z -- "$@"
+    } 2>/dev/null | tr '\0' '\n' | grep . | sort -u
 }
 
 # strip_color — remove ANSI color codes from stdin.
