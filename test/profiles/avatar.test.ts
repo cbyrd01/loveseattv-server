@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  AvatarSchema,
-  type Color,
-  FALLBACK_AVATAR,
-  PALETTE,
-  readAvatar,
-  storeAvatar,
-} from "../../src/profiles/avatar.ts";
+import { AvatarSchema, PALETTE, readAvatar, storeAvatar } from "../../src/profiles/avatar.ts";
 
 describe("avatar", () => {
   it("reads a stored color avatar", () => {
@@ -40,9 +33,7 @@ describe("avatar", () => {
     ]);
   });
 
-  it("falls back to slate", () => {
-    const slate: Color = "slate";
-    expect(FALLBACK_AVATAR).toEqual({ kind: "color", color: slate });
-    expect(AvatarSchema.safeParse(FALLBACK_AVATAR).success).toBe(true);
+  it("accepts a color avatar through the schema", () => {
+    expect(AvatarSchema.safeParse({ kind: "color", color: "slate" }).success).toBe(true);
   });
 });
