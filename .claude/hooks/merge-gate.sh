@@ -20,7 +20,7 @@ import json, os, re, subprocess, sys
 
 GUARDRAIL = re.compile(r"^(\.claude|scripts|\.github)/|^(\.coderabbit\.yaml|\.gitleaks\.toml|\.gitleaksignore"
                        r"|mise\.toml|mise\.lock|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig\.json"
-                       r"|vitest\.config\.ts|knip\.json|docs/writing-style\.md)$"
+                       r"|vitest\.config\.ts|knip\.json|docs/writing-style\.md|Dockerfile|\.dockerignore)$"
                        r"|(^|/)(biome\.jsonc?|\.swiftlint\.ya?ml|\.swift-format|\.shellcheckrc|\.editorconfig)$")
 MERGES = re.compile(r"\bgh\s+pr\s+merge\b|\bgh\s+api\b.*(/merges?\b|mergepullrequest|automerge|enqueuepullrequest)",
                     re.I | re.S)

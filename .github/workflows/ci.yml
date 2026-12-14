@@ -57,6 +57,8 @@ jobs:
         run: |
           mise trust mise.toml
           mise install
+      # These steps are `mise run gate` (mise.toml), split so only the builds get the token:
+      # change both together.
       - name: Container gate (Biome, Knip, tsc, Vitest; no network)
         env:
           # Read-only, for mise's downloads inside the build; passed as a build secret.

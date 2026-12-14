@@ -44,8 +44,13 @@ RUN --mount=type=secret,id=github_token,env=MISE_GITHUB_TOKEN \
 
 # The npm packages download here, through sfw (apt and the mise tarball above do not). The store
 # stays in this layer, so the offline installs below read exactly what this stage fetched.
+# From here on the stages run as the image's `node` user (uid 1000), so the tests see non-root
+# file permissions. MISE_TRUSTED_CONFIG_PATHS: mise's trust above was root's.
 FROM toolchain AS fetch
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+ENV MISE_TRUSTED_CONFIG_PATHS=/work
+RUN chown node:node /work
+USER node
+COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN sfw pnpm fetch
 
 FROM fetch AS deps
@@ -59,7 +64,7 @@ RUN --network=none pnpm install --offline --frozen-lockfile --prod
 FROM deps AS gate
 # .dockerignore allows only the sources, so this copies tsconfig.json, vitest.config.ts,
 # biome.json and whichever of src/, test/ and openapi/ exist.
-COPY . .
+COPY --chown=node:node . .
 RUN --network=none export CI=true \
     && pnpm exec biome ci --error-on-warnings --vcs-enabled=false . \
     && pnpm run knip \

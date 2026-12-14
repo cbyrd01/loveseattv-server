@@ -32,8 +32,8 @@ See [docs/](docs/README.md).
 
 ## Development
 
-`mise install && mise run setup`. The gate runs in Docker: `docker build --target gate .`,
-then `mise run lint-shell ::: lint-workflows ::: hook-tests ::: secrets`. See
+`mise install && mise run setup`, then `mise run gate`: it builds the gate and runtime images in
+Docker and runs the shell, workflow, hook and secret checks on the host, as CI does. See
 [CLAUDE.md](CLAUDE.md) for the rules, and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## License

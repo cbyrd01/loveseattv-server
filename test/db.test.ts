@@ -50,7 +50,7 @@ describe("openDatabase", () => {
     database.close();
   });
 
-  // Root ignores file modes, so the database would stay writable.
+  // Root ignores file modes. The gate runs the tests as the node user, so it runs this one.
   it.skipIf(process.getuid?.() === 0)("throws DatabaseOpenError for a read-only file", () => {
     const file = path.join(tempDir(), "readonly.db");
     openDatabase(file).close();
