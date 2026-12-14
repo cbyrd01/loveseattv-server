@@ -1,7 +1,7 @@
 #!/bin/sh
 # Stop: if TypeScript changed since HEAD, it must still typecheck and lint. Skipped when nothing
-# it reads changed since the last stop that passed. The full gate (mise run gate: tests and the
-# secret scan too) runs before every commit and in CI.
+# it reads changed since the last stop that passed. The full gate (mise run gate: the container
+# gate with the tests, the runtime image and the host checks) runs in CI.
 # shellcheck disable=SC2154 # eval "$(fields ...)" sets the variables it names
 . "$(dirname "$0")/lib.sh"
 
