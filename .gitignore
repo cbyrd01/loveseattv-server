@@ -18,12 +18,11 @@ CLAUDE.local.md
 # Specs, plans and research: local working notes, never committed
 notes/
 
-# Secrets: only the example is committed
+# Local environment files: no env file is committed. Compose secret files go in secrets/.
 .env
 .env.*
-!.env.example
 
 .DS_Store
 
-# Docker secrets for Compose: never committed
+# Compose secret files: never committed
 secrets/

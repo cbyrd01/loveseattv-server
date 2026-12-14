@@ -12,15 +12,16 @@ watch-event ledger (per profile, plus Together mode with `viewers: [...]`, with 
 attribution), and serves an OpenAPI-described HTTP API with a pluggable `PlaybackTarget`
 (streaming-app deep links now, local media servers such as Jellyfin later). It runs in Docker.
 
-**Status:** the scaffold slice: build container and test loop first, application code to follow.
+**Status:** the scaffold slice is built: config, logger, SQLite, `/health`, the OpenAPI document,
+the build container and the runtime image. Profiles and the Together group come next, then pairing.
 
 ## Commands
 
 - Once per clone: `mise install`, then `mise run setup` (dependencies through sfw, git hooks).
 - The local gate: `docker build --target gate .` (Biome, Knip, `tsc --noEmit` and Vitest, with
   no network), then `mise run lint-shell lint-workflows hook-tests secrets` on the host.
-  CI runs the same two parts. `mise run gate` still runs everything on the host, Vitest
-  included, so use it only where host test runs are acceptable.
+  CI runs the same two parts. `mise run gate` is the all-on-host variant (it runs Vitest on
+  the host), kept for the maintainer's hooks; don't use it for routine checks.
 - Tests: `scripts/test-in-container.sh [vitest args]`. Vitest and the server run only in
   containers; the hooks' Biome, `tsc` and Knip run on the host. `pnpm format` fixes formatting.
 - Installing dependencies: `mise run install` only. **Never `npm`, `npx`, `pnpm dlx` or a
@@ -58,7 +59,8 @@ The checks run as early as they can, so write to them rather than fixing afterwa
 
 - **Each edit:** a hook formats and lints the file (Biome; shfmt and ShellCheck; zizmor) and
   returns what's left. Fix it before the next edit. **Each stop:** `tsc` and Biome on changed
-  TypeScript. **Each commit:** the staged files' linters, and Knip. **CI:** the container gate plus the host checks.
+  TypeScript. **Each commit:** the staged files' linters, and Knip. **CI:** the container gate
+  plus the host checks.
 - Limits the linters enforce as errors: functions at most 60 lines (tests exempt) and cognitive
   complexity at most 15; files at most 300 lines; no `any`; no `console` (pino); no unused
   files, exports or dependencies (Knip); no Biome warnings.
