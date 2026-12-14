@@ -102,6 +102,12 @@ pushes, and merging other than through the merge gate. Hooks: `merge-gate.sh` (s
 and they didn't).
 These are guardrails against slips; only the maintainer changes them.
 
+- **Sandbox:** shell commands run in Claude Code's sandbox (`sandbox` in `.claude/settings.json`).
+  They can write only inside the repository, the temp folder and the pnpm and mise caches, and
+  reach only the hosts listed there; a new host asks first. `git push`, `fetch` and `pull`,
+  `gh` and `hc` run outside it, because they need the Keychain, `.git/config` or a local socket.
+  Run `mise run setup` yourself: the sandbox blocks the `.git/config` write it makes.
+
 ## Workflow
 
 - Each piece of work is built on its own branch and lands on `main` through a pull request.
