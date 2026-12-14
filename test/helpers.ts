@@ -57,3 +57,8 @@ export function testDatabase(): Database {
   applyMigrations(database);
   return database;
 }
+
+/** A six-digit code that differs from `code`. */
+export function wrongCode(code: string): string {
+  return code === "000000" ? "000001" : "000000";
+}

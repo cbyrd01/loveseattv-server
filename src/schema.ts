@@ -18,5 +18,7 @@ export const devices = sqliteTable(
     tokenHash: text("token_hash").notNull().unique(),
     pairedAt: text("paired_at").notNull(),
   },
+  // SQLite lets a text primary key be NULL, and drizzle-kit 1.0.0-rc.6 writes no NOT NULL for a
+  // primary-key column even with .notNull(), so a check constraint guards it.
   (table) => [check("devices_id_not_null", sql`${table.id} IS NOT NULL`)],
 );

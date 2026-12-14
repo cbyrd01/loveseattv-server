@@ -1,4 +1,3 @@
-import type { Context } from "hono";
 import type { ZodError } from "zod";
 import { problem } from "./problem.ts";
 
@@ -11,7 +10,6 @@ function jsonPointer(path: readonly PropertyKey[]): string {
 
 export function validationHook(
   result: { success: true } | { success: false; error: ZodError },
-  _c: Context,
 ): Response | undefined {
   if (result.success) return undefined;
   const errors = result.error.issues.map((issue) => ({

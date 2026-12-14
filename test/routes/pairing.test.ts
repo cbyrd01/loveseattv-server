@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CODE_LIFETIME_MS, startPairing } from "../../src/auth/pairing.ts";
+import { wrongCode } from "../helpers.ts";
 import { setupApp } from "./support.ts";
-
-function wrong(code: string): string {
-  return code === "000000" ? "000001" : "000000";
-}
 
 describe("POST /api/v1/pairing", () => {
   it("pairs with the right code and stores the normalised name", async () => {
@@ -21,7 +18,7 @@ describe("POST /api/v1/pairing", () => {
   it("answers a wrong code with 400 invalid-code", async () => {
     const { orm, clock, post } = setupApp();
     const { code } = startPairing(orm, clock.now);
-    const response = await post(wrong(code));
+    const response = await post(wrongCode(code));
     expect(response.status).toBe(400);
     expect(response.headers.get("content-type")).toContain("application/problem+json");
     expect(await response.json()).toMatchObject({
@@ -44,9 +41,9 @@ describe("POST /api/v1/pairing", () => {
     const { orm, clock, post } = setupApp();
     const { code } = startPairing(orm, clock.now);
     for (let attempt = 1; attempt <= 4; attempt++) {
-      expect((await post(wrong(code))).status).toBe(400);
+      expect((await post(wrongCode(code))).status).toBe(400);
     }
-    const response = await post(wrong(code));
+    const response = await post(wrongCode(code));
     expect(response.status).toBe(429);
     expect(response.headers.get("retry-after")).toBeNull();
     expect(await response.json()).toMatchObject({

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { startPairing } from "../src/auth/pairing.ts";
 import { sha256Hex } from "../src/auth/secrets.ts";
+import { wrongCode } from "./helpers.ts";
 import { setupApp } from "./routes/support.ts";
 
 describe("pairing logs", () => {
@@ -11,7 +12,7 @@ describe("pairing logs", () => {
     const paired = (await (await post(code, name)).json()) as { token: string; deviceId: string };
     await authed("/api/v1/devices/current", paired.token);
     const second = startPairing(orm, clock.now).code;
-    await post(second === "000000" ? "000001" : "000000", name);
+    await post(wrongCode(second), name);
 
     const text = sink.text();
     for (const secret of [paired.token, sha256Hex(paired.token), name, "Bearer"]) {
@@ -32,7 +33,7 @@ describe("pairing logs", () => {
   it("logs a closed code with its attempt count and an unpair with the device id", async () => {
     const { orm, clock, sink, post, pair, authed } = setupApp();
     const { code } = startPairing(orm, clock.now);
-    const bad = code === "000000" ? "000001" : "000000";
+    const bad = wrongCode(code);
     for (let attempt = 1; attempt <= 5; attempt++) await post(bad);
     await post(code);
     const closed = sink.lines().filter((line) => line.msg === "pairing code closed");

@@ -12,8 +12,6 @@ import { registerPairing } from "./routes/pairing.ts";
 import { validationHook } from "./validation.ts";
 
 const MAX_BODY_BYTES = 16 * 1024;
-// Hono's JSON validator throws this message when the body does not parse.
-const MALFORMED_JSON = "Malformed JSON in request body";
 
 export type AppDeps = {
   logger: Logger;
@@ -70,7 +68,8 @@ export function createApp(deps: AppDeps): OpenAPIHono<AuthEnv> {
 
   app.notFound(() => problem(404, "Not Found"));
   app.onError((error) => {
-    if (error instanceof HTTPException && error.message === MALFORMED_JSON) {
+    // Hono's validators throw a 400 HTTPException only for a body they can't parse.
+    if (error instanceof HTTPException && error.status === 400) {
       return problem(400, "Bad Request", {
         type: "validation-failed",
         errors: [{ pointer: "", detail: "The body is not valid JSON." }],

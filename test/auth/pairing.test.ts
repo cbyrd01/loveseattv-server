@@ -6,14 +6,10 @@ import { CODE_LIFETIME_MS, redeemCode, startPairing } from "../../src/auth/pairi
 import { type Database, openDatabase } from "../../src/db.ts";
 import { applyMigrations } from "../../src/migrations.ts";
 import { devices, pairingCodes } from "../../src/schema.ts";
-import { testDatabase, useTempDir } from "../helpers.ts";
+import { testDatabase, useTempDir, wrongCode } from "../helpers.ts";
 
 const T0 = new Date("2026-12-14T10:00:00.000Z");
 const later = (ms: number) => new Date(T0.getTime() + ms);
-
-function wrongCode(code: string): string {
-  return code === "000000" ? "000001" : "000000";
-}
 
 function codeRows(database: Database): number {
   return database.orm.select({ n: count() }).from(pairingCodes).get()?.n ?? 0;
