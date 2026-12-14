@@ -1,6 +1,8 @@
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import { deleteDevice, listDevices } from "../auth/devices.ts";
 import { startPairing } from "../auth/pairing.ts";
+import { deleteProfile, listProfiles } from "../profiles/profiles.ts";
+import { listWatchGroups } from "../profiles/watch-groups.ts";
 
 export type CommandDeps = {
   orm: NodeSQLiteDatabase;
@@ -9,7 +11,11 @@ export type CommandDeps = {
   err: (line: string) => void;
 };
 
-const USAGE = "Usage: cli.ts pair | devices | revoke <deviceId>";
+const USAGE =
+  "Usage: cli.ts pair | devices | revoke <deviceId> | profiles | watch-groups | delete-profile <profileId>";
+
+// The host commands have no logger; an unreadable avatar still lists with its fallback colour.
+const ignoreUnreadable = () => undefined;
 
 function pair({ orm, now, out }: CommandDeps): number {
   const { code, expiresAt } = startPairing(orm, now());
@@ -38,18 +44,52 @@ function revoke(id: string, { orm, out, err }: CommandDeps): number {
   return 0;
 }
 
+function profiles({ orm, out }: CommandDeps): number {
+  const all = listProfiles(orm, ignoreUnreadable);
+  if (all.length === 0) {
+    out("No profiles.");
+  }
+  for (const profile of all) {
+    out(`${profile.id}  ${profile.name}  ${profile.avatar.color}  ${profile.createdAt}`);
+  }
+  return 0;
+}
+
+function watchGroups({ orm, out }: CommandDeps): number {
+  for (const group of listWatchGroups(orm, ignoreUnreadable)) {
+    const count = group.memberIds.length;
+    out(`${group.id}  ${group.name}  ${count} ${count === 1 ? "member" : "members"}`);
+  }
+  return 0;
+}
+
+function removeProfile(id: string, { orm, out, err }: CommandDeps): number {
+  if (!deleteProfile(orm, id)) {
+    err(`No profile with id ${id}.`);
+    return 1;
+  }
+  out(`Deleted ${id}`);
+  return 0;
+}
+
+type Command = { arity: number; run: (args: string[], deps: CommandDeps) => number };
+
+const COMMANDS = new Map<string, Command>([
+  ["pair", { arity: 0, run: (_args, deps) => pair(deps) }],
+  ["devices", { arity: 0, run: (_args, deps) => devices(deps) }],
+  ["revoke", { arity: 1, run: ([id], deps) => revoke(id ?? "", deps) }],
+  ["profiles", { arity: 0, run: (_args, deps) => profiles(deps) }],
+  ["watch-groups", { arity: 0, run: (_args, deps) => watchGroups(deps) }],
+  ["delete-profile", { arity: 1, run: ([id], deps) => removeProfile(id ?? "", deps) }],
+]);
+
 /** Runs one host command and returns the process exit code. */
 export function runCommand(args: string[], deps: CommandDeps): number {
-  const [command, id] = args;
-  if (command === "pair" && args.length === 1) {
-    return pair(deps);
+  const [name, ...rest] = args;
+  const command = name === undefined ? undefined : COMMANDS.get(name);
+  if (command === undefined || rest.length !== command.arity) {
+    deps.err(USAGE);
+    return 2;
   }
-  if (command === "devices" && args.length === 1) {
-    return devices(deps);
-  }
-  if (command === "revoke" && id !== undefined && args.length === 2) {
-    return revoke(id, deps);
-  }
-  deps.err(USAGE);
-  return 2;
+  return command.run(rest, deps);
 }

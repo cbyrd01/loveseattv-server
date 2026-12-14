@@ -14,7 +14,8 @@ attribution), and serves an OpenAPI-described HTTP API with a pluggable `Playbac
 
 **Status:** the scaffold slice is built: config, logger, SQLite, `/health`, the OpenAPI document,
 the build container and the runtime image, and device pairing (bearer tokens, the host's `pair`,
-`devices` and `revoke` command). Profiles and watch groups come next.
+`devices` and `revoke` command), and profiles and watch groups (API routes and the host's
+`profiles`, `watch-groups` and `delete-profile` commands).
 
 ## Commands
 
