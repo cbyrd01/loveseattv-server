@@ -3,17 +3,22 @@ import { describe, expect, it } from "vitest";
 import type { ProcessOps } from "../../src/startup/data-dir.ts";
 import { prepareStartup } from "../../src/startup/prepare.ts";
 
-function fake(uid: number, writable = true) {
+function fake(initialUid: number, writable = true) {
+  let uid = initialUid;
   const calls: string[] = [];
   const ops: ProcessOps = {
     getuid: () => uid,
     getgid: () => uid,
+    mkdir: () => {},
     chown: (path) => calls.push(`chown ${path}`),
     exists: () => false,
     writable: () => writable,
     setgroups: () => calls.push("setgroups"),
     setgid: (gid) => calls.push(`setgid ${gid}`),
-    setuid: (id) => calls.push(`setuid ${id}`),
+    setuid: (id) => {
+      calls.push(`setuid ${id}`);
+      uid = id;
+    },
   };
   return { ops, calls };
 }
@@ -42,6 +47,13 @@ describe("prepareStartup", () => {
     );
     expect(result.ok).toBe(false);
     expect(calls).toEqual([]);
+  });
+
+  it("creates a missing data folder before anything else", () => {
+    const { ops, calls } = fake(1000);
+    ops.mkdir = (dir) => calls.push(`mkdir ${dir}`);
+    prepareStartup({ DATABASE_PATH: "/data/loveseattv.db" }, { readOptions: () => "{}", ops });
+    expect(calls[0]).toBe("mkdir /data");
   });
 
   it("returns the data folder problem when it is not writable", () => {

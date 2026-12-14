@@ -1,7 +1,8 @@
 # LoveseatTV
 
-LoveseatTV is the server behind the LoveseatTV Apple TV app. It follows what your Apple TVs
-play through Home Assistant and keeps a watch history for each person and for Together mode.
+LoveseatTV is the server behind the LoveseatTV Apple TV app. Today it runs, answers
+`/health` and pairs Apple TV devices. Following Apple TV playback through Home Assistant and
+keeping a watch history for each person and for Together mode are planned.
 
 ## Connect the Apple TV app
 

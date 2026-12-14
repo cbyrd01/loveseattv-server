@@ -18,12 +18,20 @@ function fake(options: {
   existing?: string[];
   writable?: boolean;
   chownError?: Error;
+  mkdirError?: Error;
+  setuidError?: Error;
+  uidAfterSetuid?: number;
 }): Fake {
   const calls: string[] = [];
   const existing = options.existing ?? [];
+  let uid = options.uid;
   const ops: ProcessOps = {
-    getuid: () => options.uid,
+    getuid: () => uid,
     getgid: () => options.gid ?? options.uid,
+    mkdir: (dir) => {
+      calls.push(`mkdir ${dir}`);
+      if (options.mkdirError) throw options.mkdirError;
+    },
     chown: (path, uid, gid) => {
       calls.push(`chown ${path} ${uid} ${gid}`);
       if (options.chownError) throw options.chownError;
@@ -35,7 +43,11 @@ function fake(options: {
     },
     setgroups: (groups) => calls.push(`setgroups ${JSON.stringify(groups)}`),
     setgid: (gid) => calls.push(`setgid ${gid}`),
-    setuid: (uid) => calls.push(`setuid ${uid}`),
+    setuid: (id) => {
+      calls.push(`setuid ${id}`);
+      if (options.setuidError) throw options.setuidError;
+      uid = options.uidAfterSetuid ?? id;
+    },
   };
   return { ops, calls };
 }
@@ -54,6 +66,7 @@ describe("prepareDataDir", () => {
     });
     expect(prepareDataDir("/data/loveseattv.db", ops)).toEqual({ ok: true });
     expect(calls).toEqual([
+      "mkdir /data",
       `chown /data ${APP_UID} ${APP_GID}`,
       `chown /data/loveseattv.db ${APP_UID} ${APP_GID}`,
       `chown /data/loveseattv.db-wal ${APP_UID} ${APP_GID}`,
@@ -67,7 +80,7 @@ describe("prepareDataDir", () => {
   it("as another user, never changes owner or identity", () => {
     const { ops, calls } = fake({ uid: 1000 });
     expect(prepareDataDir("/data/loveseattv.db", ops)).toEqual({ ok: true });
-    expect(calls).toEqual(["writable /data"]);
+    expect(calls).toEqual(["mkdir /data", "writable /data"]);
   });
 
   it("reports an unwritable folder", () => {
@@ -77,6 +90,41 @@ describe("prepareDataDir", () => {
       problem:
         "the data folder /data is not writable by uid 1000 gid 1000: make it owned by that user, or run the container with --user set to the folder's owner",
     });
+  });
+
+  it("as root, creates a missing folder before taking ownership", () => {
+    const { ops, calls } = fake({ uid: 0 });
+    prepareDataDir("/data/loveseattv.db", ops);
+    expect(calls.indexOf("mkdir /data")).toBe(0);
+    expect(calls.indexOf(`chown /data ${APP_UID} ${APP_GID}`)).toBe(1);
+  });
+
+  it("as another user, reports a folder it cannot create", () => {
+    const { ops } = fake({
+      uid: 1000,
+      mkdirError: Object.assign(new Error("denied"), { code: "EACCES" }),
+    });
+    const result = prepareDataDir("/data/loveseattv.db", ops);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.problem).toContain("/data");
+  });
+
+  it("fails when setuid throws", () => {
+    const { ops } = fake({
+      uid: 0,
+      setuidError: Object.assign(new Error("denied"), { code: "EPERM" }),
+    });
+    const result = prepareDataDir("/data/loveseattv.db", ops);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.problem).toContain("/data");
+      expect(result.problem).toContain("EPERM");
+    }
+  });
+
+  it("fails when the process is still root after setuid", () => {
+    const { ops } = fake({ uid: 0, uidAfterSetuid: 0 });
+    expect(prepareDataDir("/data/loveseattv.db", ops).ok).toBe(false);
   });
 
   it("reports a failed chown without dropping privileges", () => {
@@ -99,6 +147,7 @@ describe("realOps", () => {
     for (const name of [
       "getuid",
       "getgid",
+      "mkdir",
       "chown",
       "exists",
       "writable",
@@ -117,6 +166,8 @@ describe("realOps", () => {
       expect(realOps.exists(path.join(dir, "missing"))).toBe(false);
       expect(realOps.writable(dir)).toBe(true);
       expect(realOps.writable(path.join(dir, "missing"))).toBe(false);
+      realOps.mkdir(path.join(dir, "a", "b"));
+      expect(realOps.exists(path.join(dir, "a", "b"))).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true });
     }

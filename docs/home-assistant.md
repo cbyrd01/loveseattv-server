@@ -8,11 +8,7 @@ steps below apply once it is.
 ## Adding the repository
 
 In Home Assistant, open **Settings > Apps > App store**, then the menu (three dots) >
-**Repositories**, and add `https://github.com/cbyrd01/loveseattv-server`. The Supervisor reads
-`repository.yaml` at the root, then finds the app by searching every folder below it for a
-`config.yaml`, skipping hidden folders and `rootfs`. The app lives in
-`home-assistant/loveseattv/`. No other file in the repository is named `config.*` with a
-`.yaml`, `.yml` or `.json` suffix.
+**Repositories**, and add `https://github.com/cbyrd01/loveseattv-server`.
 
 ## Port
 
@@ -37,7 +33,8 @@ The app image is the standalone `runtime` image with `USER 0` added (the `runtim
 target). The Supervisor mounts `/data` owned by root, so a server running as uid 65532 can't
 write to it. At start the server reads `/data/options.json`, hands `/data` and any existing
 database files to uid and gid 65532, drops its groups and switches to 65532 before it opens the
-database. The server process never runs as root after that point.
+database. The server process never runs as root after that point. The container healthcheck and
+`docker exec` commands start as root in this image.
 
 ## Pairing a device
 
