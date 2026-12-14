@@ -3,7 +3,7 @@
 # Run by `mise run gate`.
 set -u
 hook="$(cd "$(dirname "$0")/../.." && pwd)/.claude/hooks/docs-check.sh"
-repo=$(mktemp -d)
+repo=$(mktemp -d "${TMPDIR:-/tmp}/docs-check-test.XXXXXX")
 trap 'rm -rf "$repo"' EXIT
 failed=0
 git -C "$repo" init -q

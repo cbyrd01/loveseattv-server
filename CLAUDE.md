@@ -58,7 +58,9 @@ The checks run as early as they can, so write to them rather than fixing afterwa
 - Limits the linters enforce as errors: functions at most 60 lines (tests exempt) and cognitive
   complexity at most 15; files at most 300 lines; no `any`; no `console` (pino); no unused
   files, exports or dependencies (Knip); no Biome warnings.
-- Shell: 4-space indent, ShellCheck clean. A `# shellcheck disable=` or `biome-ignore` carries
+- Shell: 4-space indent, ShellCheck clean. Temporary files use
+  `mktemp -d "${TMPDIR:-/tmp}/name.XXXXXX"`: a bare `mktemp` on macOS ignores `TMPDIR`, which
+  the sandbox sets. A `# shellcheck disable=` or `biome-ignore` carries
   its reason on the same line.
 - A task is done when `mise run gate` passes, with its output shown.
 
@@ -105,7 +107,8 @@ These are guardrails against slips; only the maintainer changes them.
 - **Sandbox:** shell commands run in Claude Code's sandbox (`sandbox` in `.claude/settings.json`).
   They can write only inside the repository, the temp folder and the pnpm and mise caches, and
   reach only the hosts listed there; a new host asks first. `git push`, `fetch` and `pull`,
-  `gh` and `hc` run outside it, because they need the Keychain, `.git/config` or a local socket.
+  `gh`, `hc` and `docker` run outside it, because they need the Keychain, `.git/config` or a
+  local socket.
   Run `mise run setup` yourself: the sandbox blocks the `.git/config` write it makes.
 
 ## Workflow

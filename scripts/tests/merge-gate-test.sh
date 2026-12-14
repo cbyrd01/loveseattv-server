@@ -6,7 +6,7 @@
 set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 hook="$root/.claude/hooks/merge-gate.sh"
-stub=$(mktemp -d)
+stub=$(mktemp -d "${TMPDIR:-/tmp}/merge-gate-test.XXXXXX")
 trap 'rm -rf "$stub"' EXIT
 failed=0
 sha=1111111111111111111111111111111111111111
