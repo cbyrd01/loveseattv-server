@@ -32,8 +32,9 @@ See [docs/](docs/README.md).
 
 ## Development
 
-`mise install && mise run setup`, then `mise run gate`. See [CLAUDE.md](CLAUDE.md) for the
-rules, and [SECURITY.md](SECURITY.md) to report a vulnerability.
+`mise install && mise run setup`. The gate runs in Docker: `docker build --target gate .`,
+then `mise run lint-shell lint-workflows hook-tests secrets`. See [CLAUDE.md](CLAUDE.md) for
+the rules, and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## License
 

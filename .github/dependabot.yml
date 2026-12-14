@@ -1,5 +1,6 @@
-# Version updates for the workflow actions and the npm dependencies. Each waits 3 days after
-# its release, as pnpm's minimumReleaseAge does; CI installs every update through sfw.
+# Version updates for the workflow actions, the npm dependencies and the Docker base images.
+# Each waits 3 days after its release, as pnpm's minimumReleaseAge does; CI installs every npm
+# update through sfw inside the build container.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -19,3 +20,12 @@ updates:
       dev-tooling:
         dependency-type: development
         update-types: [minor, patch]
+  # The Dockerfile's base images, pinned by tag and digest. Dependabot can't update a FROM line
+  # built from an ARG, so it refreshes the runtime image's digest; a Node upgrade changes
+  # NODE_VERSION, the build image's digest and mise.toml's node together, by hand.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3

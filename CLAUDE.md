@@ -19,7 +19,8 @@ attribution), and serves an OpenAPI-described HTTP API with a pluggable `Playbac
 - Once per clone: `mise install`, then `mise run setup` (dependencies through sfw, git hooks).
 - The local gate: `docker build --target gate .` (Biome, Knip, `tsc --noEmit` and Vitest, with
   no network), then `mise run lint-shell lint-workflows hook-tests secrets` on the host.
-  `mise run gate` runs everything on the host and is what CI runs.
+  CI runs the same two parts. `mise run gate` still runs everything on the host, Vitest
+  included, so use it only where host test runs are acceptable.
 - Tests: `scripts/test-in-container.sh [vitest args]`. Vitest and the server run only in
   containers; the hooks' Biome, `tsc` and Knip run on the host. `pnpm format` fixes formatting.
 - Installing dependencies: `mise run install` only. **Never `npm`, `npx`, `pnpm dlx` or a
@@ -57,7 +58,7 @@ The checks run as early as they can, so write to them rather than fixing afterwa
 
 - **Each edit:** a hook formats and lints the file (Biome; shfmt and ShellCheck; zizmor) and
   returns what's left. Fix it before the next edit. **Each stop:** `tsc` and Biome on changed
-  TypeScript. **Each commit:** the staged files' linters, and Knip. **CI:** all of `mise run gate`.
+  TypeScript. **Each commit:** the staged files' linters, and Knip. **CI:** the container gate plus the host checks.
 - Limits the linters enforce as errors: functions at most 60 lines (tests exempt) and cognitive
   complexity at most 15; files at most 300 lines; no `any`; no `console` (pino); no unused
   files, exports or dependencies (Knip); no Biome warnings.
@@ -123,7 +124,7 @@ These are guardrails against slips; only the maintainer changes them.
 - New behaviour: `superpowers:brainstorming`, then `superpowers:writing-plans`, then
   `superpowers:subagent-driven-development` (the `implementer` agent), test-first throughout.
   Specs and plans go in `notes/specs/` and `notes/plans/` (git-ignored, never committed).
-- Commit as often as is useful; each commit passes `mise run gate` (the pre-commit hook lints
+- Commit as often as is useful; each commit passes the local gate (the pre-commit hook lints
   the staged files).
 - Once per pull request, before opening it: `/simplify`, then `/code-review high`, fixing
   each finding, then the gate and the docs (see Documentation and writing). Don't rerun them
