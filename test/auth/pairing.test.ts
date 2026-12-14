@@ -110,13 +110,20 @@ describe("startPairing and redeemCode", () => {
   it("keeps one code row and invalidates the earlier code", () => {
     const database = testDatabase();
     const first = startPairing(database.orm, T0);
-    let second = startPairing(database.orm, T0);
-    while (second.code === first.code) {
-      second = startPairing(database.orm, T0);
-    }
+    const second = startPairing(database.orm, T0);
     expect(codeRows(database)).toBe(1);
     expect(redeemCode(database.orm, T0, first.code, "TV").ok).toBe(false);
     expect(redeemCode(database.orm, T0, second.code, "TV").ok).toBe(true);
+  });
+
+  it("never replaces a code with the same digits", () => {
+    const database = testDatabase();
+    const draws = ["111111", "111111", "222222"];
+    const draw = () => draws.shift() ?? "999999";
+    expect(startPairing(database.orm, T0, draw).code).toBe("111111");
+    const second = startPairing(database.orm, T0, draw);
+    expect(second.code).toBe("222222");
+    expect(redeemCode(database.orm, T0, "111111", "TV").ok).toBe(false);
   });
 
   it("stores hashes, not the code or the token", () => {

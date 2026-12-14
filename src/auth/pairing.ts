@@ -13,23 +13,29 @@ export type RedeemResult =
   | { ok: false; reason: "invalid-code"; failedAttempts?: number }
   | { ok: false; reason: "too-many-attempts"; failedAttempts: number };
 
-/** Replaces any earlier code with a new one; at most one row stays in `pairing_codes`. */
+/**
+ * Replaces any earlier code with a new one; at most one row stays in `pairing_codes`. The new
+ * code always differs from the one it replaces, so whoever holds the old digits can't redeem it.
+ */
 export function startPairing(
   orm: NodeSQLiteDatabase,
   now: Date,
+  draw: () => string = newCode,
 ): { code: string; expiresAt: string } {
-  const code = newCode();
   const expiresAt = new Date(now.getTime() + CODE_LIFETIME_MS).toISOString();
-  orm.transaction(
+  return orm.transaction(
     (tx) => {
+      const previous = tx.select({ codeHash: pairingCodes.codeHash }).from(pairingCodes).get();
+      let code = draw();
+      while (sha256Hex(code) === previous?.codeHash) code = draw();
       tx.delete(pairingCodes).run();
       tx.insert(pairingCodes)
         .values({ codeHash: sha256Hex(code), createdAt: now.toISOString(), expiresAt })
         .run();
+      return { code, expiresAt };
     },
     { behavior: "immediate" },
   );
-  return { code, expiresAt };
 }
 
 function hashesMatch(a: string, b: string): boolean {
