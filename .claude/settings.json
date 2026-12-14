@@ -127,7 +127,7 @@
   },
   "sandbox": {
     "enabled": true,
-    "excludedCommands": ["git push *", "git fetch *", "git pull *", "gh *", "hc *"],
+    "excludedCommands": ["git push *", "git fetch *", "git pull *", "gh *", "hc *", "docker *"],
     "network": {
       "allowedDomains": [
         "registry.npmjs.org",
