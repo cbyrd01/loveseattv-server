@@ -1,6 +1,6 @@
 {
   "name": "loveseattv-server",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Self-hosted LoveseatTV server: Home Assistant Apple TV playback ledger, TMDB metadata and watch-together profiles.",
   "license": "Apache-2.0",
@@ -24,7 +24,9 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
+    "@hono/zod-openapi": "1.6.4",
     "drizzle-orm": "1.0.0-rc.6",
+    "hono": "4.13.24",
     "pino": "10.4.0",
     "zod": "4.6.7"
   }
