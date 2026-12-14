@@ -210,6 +210,9 @@ importers:
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
+      drizzle-kit:
+        specifier: 1.0.0-rc.6
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(zod@4.6.7))
       knip:
         specifier: 6.55.0
         version: 6.55.0
@@ -846,6 +849,19 @@ packages:
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
+
+  drizzle-kit@1.0.0-rc.6:
+    resolution: {integrity: sha512-UNwJcuwG8Iw/5M/aKmmzaX61OQgX+gj87MIEZE4J/2pSDCnQJHjhFhmPq8YNHAHnY81bbGsqiWxlyiybDD1E/g==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    hasBin: true
+    peerDependencies:
+      drizzle-orm: '>=1.0.0-rc.5'
+      oxc-parser: ^0.157.0
+    peerDependenciesMeta:
+      drizzle-orm:
+        optional: true
+      oxc-parser:
+        optional: true
 
   drizzle-orm@1.0.0-rc.6:
     resolution: {integrity: sha512-z/2UDIuD/IbA862MbficiLc0BZodaWoXqSrv3Opdi1k0lx5oK4iX+rayJ1RwHbwFvvDGJpVP2mTYwxefar1xEg==}
@@ -1736,6 +1752,10 @@ snapshots:
   chai@6.3.0: {}
 
   detect-libc@2.1.2: {}
+
+  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(zod@4.6.7)):
+    optionalDependencies:
+      drizzle-orm: 1.0.0-rc.6(zod@4.6.7)
 
   drizzle-orm@1.0.0-rc.6(zod@4.6.7):
     optionalDependencies:

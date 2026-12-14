@@ -13,7 +13,8 @@ attribution), and serves an OpenAPI-described HTTP API with a pluggable `Playbac
 (streaming-app deep links now, local media servers such as Jellyfin later). It runs in Docker.
 
 **Status:** the scaffold slice is built: config, logger, SQLite, `/health`, the OpenAPI document,
-the build container and the runtime image. Profiles and the Together group come next, then pairing.
+the build container and the runtime image, and device pairing (bearer tokens, the host's `pair`,
+`devices` and `revoke` command). Profiles and watch groups come next.
 
 ## Commands
 
@@ -26,6 +27,9 @@ the build container and the runtime image. Profiles and the Together group come 
   containers: Vitest as uid 1000 (on Linux, `-u` needs `openapi/` and its files writable by
   that uid), the server as uid 65532. The hooks' Biome, `tsc` and Knip run on the host.
   `pnpm format` fixes formatting.
+- Migrations: after changing `src/schema.ts`, run `pnpm exec drizzle-kit generate`, then
+  `pnpm format` (drizzle-kit writes `snapshot.json` unformatted and the gate's Biome checks
+  `drizzle/`).
 - Installing dependencies: `mise run install` only. **Never `npm`, `npx`, `pnpm dlx` or a
   bare `pnpm add`**: every download goes through Socket Firewall Free (`sfw pnpm …`).
 

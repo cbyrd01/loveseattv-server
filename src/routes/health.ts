@@ -1,4 +1,5 @@
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
+import type { AuthEnv } from "../auth/bearer.ts";
 
 const SERVER_NAME = "loveseattv-server";
 
@@ -23,7 +24,7 @@ const healthRoute = createRoute({
 });
 
 export function registerHealth(
-  app: OpenAPIHono,
+  app: OpenAPIHono<AuthEnv>,
   deps: { ping: () => boolean; version: string },
 ): void {
   app.openapi(healthRoute, (c) => {

@@ -1,7 +1,9 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import { HTTPException } from "hono/http-exception";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import { createLogger } from "../src/logger.ts";
-import { logSink } from "./helpers.ts";
+import { logSink, testDatabase } from "./helpers.ts";
 
 function setup() {
   const sink = logSink();
@@ -9,6 +11,7 @@ function setup() {
     logger: createLogger("info", sink.stream),
     ping: () => true,
     version: "0.1.0",
+    orm: testDatabase().orm,
   });
   return { app, text: sink.text, lines: sink.lines };
 }
@@ -53,5 +56,75 @@ describe("createApp", () => {
     expect(text()).not.toContain("abc");
     expect(text()).not.toContain("a=b");
     expect(text()).not.toContain("zzz");
+  });
+
+  it("answers a Zod failure with a validation-failed problem and JSON Pointers", async () => {
+    const { app } = setup();
+    app.openapi(
+      createRoute({
+        method: "post",
+        path: "/test/echo",
+        request: {
+          body: {
+            content: {
+              "application/json": {
+                schema: z.object({ a: z.object({ "b/c": z.string() }) }),
+              },
+            },
+          },
+        },
+        responses: { 200: { description: "ok" } },
+      }),
+      (c) => c.body(null, 200),
+    );
+    const response = await app.request("/test/echo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ a: { "b/c": 1 } }),
+    });
+    expect(response.status).toBe(400);
+    expect(response.headers.get("content-type")).toContain("application/problem+json");
+    const body = (await response.json()) as { type: string; errors: { pointer: string }[] };
+    expect(body.type).toMatch(/api-problems\.md#validation-failed$/);
+    expect(body.errors[0]?.pointer).toBe("/a/b~1c");
+  });
+
+  it("answers a malformed JSON body with a 400 problem", async () => {
+    const { app } = setup();
+    app.openapi(
+      createRoute({
+        method: "post",
+        path: "/test/echo",
+        request: {
+          body: { content: { "application/json": { schema: z.object({ a: z.string() }) } } },
+        },
+        responses: { 200: { description: "ok" } },
+      }),
+      (c) => c.body(null, 200),
+    );
+    const response = await app.request("/test/echo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: '{"a":',
+    });
+    expect(response.status).toBe(400);
+    expect(response.headers.get("content-type")).toContain("application/problem+json");
+    expect(await response.json()).toEqual({
+      type: expect.stringMatching(/api-problems\.md#validation-failed$/),
+      title: "Bad Request",
+      status: 400,
+      errors: [{ pointer: "", detail: "The body is not valid JSON." }],
+    });
+  });
+
+  it("answers an HTTPException with its own status", async () => {
+    const { app } = setup();
+    app.get("/forbidden", () => {
+      throw new HTTPException(403);
+    });
+    const response = await app.request("/forbidden");
+    expect(response.status).toBe(403);
+    expect(response.headers.get("content-type")).toContain("application/problem+json");
+    expect(await response.json()).toEqual({ type: "about:blank", title: "Forbidden", status: 403 });
   });
 });

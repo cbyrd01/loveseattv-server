@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
-import { silentLogger } from "./helpers.ts";
+import { silentLogger, testDatabase } from "./helpers.ts";
 
 function appWithPing(ping: () => boolean) {
-  return createApp({ logger: silentLogger(), ping, version: "0.1.0" });
+  return createApp({ logger: silentLogger(), ping, version: "0.1.0", orm: testDatabase().orm });
 }
 
 describe("GET /health", () => {

@@ -62,6 +62,10 @@ it answers. The response looks like this:
 `name` is always `loveseattv-server`. `version` is the server's release version, from
 `package.json`. The distroless image has no shell, so `docker exec` can't open one.
 
+## Pairing devices
+
+Devices pair with a code you create inside the container. See [Pairing a device](pairing.md).
+
 ## Upgrading
 
 Pull the new source, then rebuild and recreate the container:
@@ -71,4 +75,6 @@ git pull
 docker compose up -d --build
 ```
 
-The `data` volume survives; `docker compose down -v` deletes it.
+The `data` volume survives; `docker compose down -v` deletes it. The server applies any new
+database migrations when it starts, and so does the `pair` command (see
+[Pairing a device](pairing.md)), so there is no separate migration step.

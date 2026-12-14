@@ -3,6 +3,7 @@ import { createApp } from "./app.ts";
 import { parseConfig } from "./config.ts";
 import { type Database, DatabaseOpenError, openDatabase } from "./db.ts";
 import { createLogger } from "./logger.ts";
+import { applyMigrations } from "./migrations.ts";
 import { startServer } from "./server.ts";
 
 const parsed = parseConfig(process.env);
@@ -31,7 +32,20 @@ try {
 }
 
 try {
-  const app = createApp({ logger, ping: () => database.ping(), version: pkg.version });
+  applyMigrations(database);
+} catch (error) {
+  logger.fatal({ err: error }, "cannot migrate the database");
+  database.close();
+  process.exit(1);
+}
+
+try {
+  const app = createApp({
+    logger,
+    ping: () => database.ping(),
+    version: pkg.version,
+    orm: database.orm,
+  });
   const server = await startServer({ app, config, database });
   logger.info({ host: config.host, port: server.port }, "listening");
 
