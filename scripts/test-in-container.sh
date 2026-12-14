@@ -2,7 +2,8 @@
 # Runs Vitest in the `deps` image: the working tree is mounted read-only, the network is off,
 # and node_modules comes from the image, never from the host.
 # `-u` (update snapshots) also mounts openapi/ writable. The container runs as uid 1000, so on a
-# Linux host where you are another uid, openapi/ must be writable by uid 1000 for `-u`.
+# Linux host where you are another uid, openapi/ and its files must be writable by uid 1000
+# for `-u`.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

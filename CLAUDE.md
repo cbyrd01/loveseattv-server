@@ -23,9 +23,9 @@ the build container and the runtime image. Profiles and the Together group come 
   `docker build --target gate .` and `docker build --target runtime .` as commands of their
   own, then `mise run lint-shell ::: lint-workflows ::: hook-tests ::: secrets`.
 - Tests: `scripts/test-in-container.sh [vitest args]`. Vitest and the server run only in
-  containers: Vitest as uid 1000 (on Linux, `-u` needs `openapi/` writable by that uid), the
-  server as uid 65532. The hooks' Biome, `tsc` and Knip run on the host. `pnpm format` fixes
-  formatting.
+  containers: Vitest as uid 1000 (on Linux, `-u` needs `openapi/` and its files writable by
+  that uid), the server as uid 65532. The hooks' Biome, `tsc` and Knip run on the host.
+  `pnpm format` fixes formatting.
 - Installing dependencies: `mise run install` only. **Never `npm`, `npx`, `pnpm dlx` or a
   bare `pnpm add`**: every download goes through Socket Firewall Free (`sfw pnpm …`).
 
