@@ -18,13 +18,16 @@ the build container and the runtime image. Profiles and the Together group come 
 ## Commands
 
 - Once per clone: `mise install`, then `mise run setup` (dependencies through sfw, git hooks).
-- The local gate: `docker build --target gate .` (Biome, Knip, `tsc --noEmit` and Vitest, with
-  no network), then on the host
-  `mise run lint-shell ::: lint-workflows ::: hook-tests ::: secrets`. CI runs the same two
-  parts. `mise run gate` is the all-on-host variant (it runs Vitest on the host), kept for the
-  maintainer's hooks; don't use it for routine checks.
+- The gate: `mise run gate`, the checks CI runs. It builds the `gate` image (Biome, Knip,
+  `tsc --noEmit` and Vitest, as the image's `node` user with no network) and the `runtime`
+  image, then runs `lint-shell`, `lint-workflows`, `hook-tests` and `secrets` on the host. In
+  the sandbox, run its parts as separate commands: `docker build --target gate .`,
+  `docker build --target runtime .`, then
+  `mise run lint-shell ::: lint-workflows ::: hook-tests ::: secrets` (docker runs outside the
+  sandbox only as a command of its own).
 - Tests: `scripts/test-in-container.sh [vitest args]`. Vitest and the server run only in
-  containers; the hooks' Biome, `tsc` and Knip run on the host. `pnpm format` fixes formatting.
+  containers, as a non-root user; the hooks' Biome, `tsc` and Knip run on the host.
+  `pnpm format` fixes formatting.
 - Installing dependencies: `mise run install` only. **Never `npm`, `npx`, `pnpm dlx` or a
   bare `pnpm add`**: every download goes through Socket Firewall Free (`sfw pnpm …`).
 
@@ -60,8 +63,8 @@ The checks run as early as they can, so write to them rather than fixing afterwa
 
 - **Each edit:** a hook formats and lints the file (Biome; shfmt and ShellCheck; zizmor) and
   returns what's left. Fix it before the next edit. **Each stop:** `tsc` and Biome on changed
-  TypeScript. **Each commit:** the staged files' linters, and Knip. **CI:** the container gate
-  plus the host checks.
+  TypeScript. **Each commit:** the staged files' linters, and Knip. **CI:** `mise run gate`'s
+  checks.
 - Limits the linters enforce as errors: functions at most 60 lines (tests exempt) and cognitive
   complexity at most 15; files at most 300 lines; no `any`; no `console` (pino); no unused
   files, exports or dependencies (Knip); no Biome warnings.
@@ -164,7 +167,8 @@ and time. So:
   failed, CodeRabbit approved that commit and no review thread is open. Never `--admin`,
   `--auto`, an alias or the API.
 - **A pull request that changes the guardrails or what the Gate runs** (`.claude/`, `scripts/`,
-  `.github/`, `.coderabbit.yaml`, `.gitleaks*`, `mise.*` and the tool configs and manifests)
+  `.github/`, `.coderabbit.yaml`, `.gitleaks*`, `mise.*`, `Dockerfile`, `.dockerignore` and the
+  tool configs and manifests)
   **is merged by the maintainer**, never by Claude. Pull requests merge only into `main`.
 
 ## Models

@@ -36,12 +36,10 @@ description = "Scan the whole git history for secrets"
 run = "gitleaks git --redact --no-banner"
 
 [tasks.gate]
-description = "The gate before every commit, and CI's: lint, dead code, typecheck, tests, secret scan"
+description = "The gate, as CI runs it: the container gate and runtime image, then the host checks"
 run = [
-  "pnpm run lint",
-  "pnpm run knip",
-  "pnpm run typecheck",
-  "pnpm run test",
+  "docker build --quiet --target gate .",
+  "docker build --quiet --target runtime .",
   "mise run lint-shell",
   "mise run lint-workflows",
   "mise run hook-tests",
