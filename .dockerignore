@@ -15,3 +15,6 @@
 !drizzle.config.ts
 !test/
 !openapi/
+# The app test reads repository.yaml and home-assistant/loveseattv/config.yaml.
+!repository.yaml
+!home-assistant/
