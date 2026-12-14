@@ -18,6 +18,7 @@ describe("the Home Assistant app config", () => {
     "image: ghcr.io/cbyrd01/loveseattv-server-ha",
     "init: true",
     "backup: cold",
+    "stage: experimental",
   ])("has the line %s", (line) => {
     expect(hasLine(config, line)).toBe(true);
   });

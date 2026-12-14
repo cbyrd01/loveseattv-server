@@ -1,7 +1,9 @@
 # Running the server
 
-The server ships as a container image. You build it from this repository; there is no
-published image yet.
+The server ships as a container image. Prerelease images are published as
+`ghcr.io/cbyrd01/loveseattv-server:<version>`, for amd64 and arm64, with versions such as
+`0.1.0-alpha.1` and no `latest` tag. Or build the image from this repository, as Compose does
+below.
 
 ## With Docker Compose
 
