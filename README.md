@@ -24,7 +24,8 @@ availability data is provided by JustWatch.
 ## Running it
 
 `docker compose up -d` builds and starts the server on port 8080. See
-[docs/running.md](docs/running.md) for the volume, the health check and upgrading.
+[docs/running.md](docs/running.md) for the volume, the health check and upgrading, and [docs/pairing.md](docs/pairing.md) to pair an
+Apple TV.
 
 ## Documentation
 

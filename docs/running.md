@@ -62,6 +62,10 @@ it answers. The response looks like this:
 `name` is always `loveseattv-server`. `version` is the server's release version, from
 `package.json`. The distroless image has no shell, so `docker exec` can't open one.
 
+## Pairing devices
+
+Devices pair with a code you create inside the container. See [Pairing a device](pairing.md).
+
 ## Upgrading
 
 Pull the new source, then rebuild and recreate the container:

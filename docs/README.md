@@ -8,3 +8,4 @@ server grows: installation, configuration, the API and the architecture.
   project, is written.
 - [Running the server](running.md): Compose, `docker run`, the data volume, health and upgrades.
 - [Configuration](configuration.md): the environment variables the server reads.
+- [Pairing a device](pairing.md): pair an Apple TV, list and revoke devices.

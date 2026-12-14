@@ -13,7 +13,8 @@ attribution), and serves an OpenAPI-described HTTP API with a pluggable `Playbac
 (streaming-app deep links now, local media servers such as Jellyfin later). It runs in Docker.
 
 **Status:** the scaffold slice is built: config, logger, SQLite, `/health`, the OpenAPI document,
-the build container and the runtime image. Profiles and the Together group come next, then pairing.
+the build container and the runtime image, and device pairing (bearer tokens, the host's `pair`,
+`devices` and `revoke` command). Profiles and watch groups come next.
 
 ## Commands
 
