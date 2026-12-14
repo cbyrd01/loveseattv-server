@@ -5,7 +5,8 @@ import { listDevices } from "../src/auth/devices.ts";
 import { redeemCode } from "../src/auth/pairing.ts";
 import { runCommand } from "../src/cli/commands.ts";
 import { openDatabase } from "../src/db.ts";
-import { testDatabase, useTempDir } from "./helpers.ts";
+import { listWatchGroups, updateWatchGroup } from "../src/profiles/watch-groups.ts";
+import { makeProfile, testDatabase, useTempDir } from "./helpers.ts";
 
 const now = new Date("2026-12-14T10:00:00.000Z");
 
@@ -80,6 +81,60 @@ describe("runCommand", () => {
     const { err, run } = setup();
     expect(run(args)).toBe(2);
     expect(err.join("\n")).toContain("Usage");
+  });
+});
+
+describe("profile commands", () => {
+  function addProfile(database: ReturnType<typeof setup>["database"], name: string) {
+    return makeProfile(database.orm, name, now);
+  }
+
+  it("profiles says so when there are none", () => {
+    const { out, run } = setup();
+    expect(run(["profiles"])).toBe(0);
+    expect(out).toEqual(["No profiles."]);
+  });
+
+  it("profiles lists id, name, colour and createdAt", () => {
+    const { database, out, run } = setup();
+    const profile = addProfile(database, "Sam");
+    expect(run(["profiles"])).toBe(0);
+    expect(out).toEqual([`${profile.id}  Sam  ${profile.avatar.color}  ${now.toISOString()}`]);
+  });
+
+  it("watch-groups lists members with the right plural", () => {
+    const { database, out, run } = setup();
+    expect(run(["watch-groups"])).toBe(0);
+    const group = listWatchGroups(database.orm, () => undefined)[0];
+    expect(out).toEqual([`${group?.id}  Together  0 members`]);
+    const profile = addProfile(database, "Sam");
+    updateWatchGroup(
+      database.orm,
+      now,
+      group?.id ?? "",
+      { memberIds: [profile.id] },
+      () => undefined,
+    );
+    out.length = 0;
+    run(["watch-groups"]);
+    expect(out).toEqual([`${group?.id}  Together  1 member`]);
+  });
+
+  it("delete-profile removes a profile, then reports it missing", () => {
+    const { database, out, err, run } = setup();
+    const profile = addProfile(database, "Sam");
+    expect(run(["delete-profile", profile.id])).toBe(0);
+    expect(out).toEqual([`Deleted ${profile.id}`]);
+    expect(run(["delete-profile", profile.id])).toBe(1);
+    expect(err).toEqual([`No profile with id ${profile.id}.`]);
+  });
+
+  it("delete-profile without an id exits 2", () => {
+    const { err, run } = setup();
+    expect(run(["delete-profile"])).toBe(2);
+    expect(err).toEqual([
+      "Usage: cli.ts pair | devices | revoke <deviceId> | profiles | watch-groups | delete-profile <profileId>",
+    ]);
   });
 });
 

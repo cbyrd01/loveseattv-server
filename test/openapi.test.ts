@@ -37,6 +37,19 @@ describe("GET /openapi.json", () => {
         enum: ["Bearer"],
       });
     }
+    const codes = (path: string, method: string) =>
+      Object.keys(body.paths[path]?.[method]?.responses ?? {});
+    const operations = [
+      ["/api/v1/profiles", "get", ["200", "401"]],
+      ["/api/v1/profiles", "post", ["201", "400", "401", "409", "413"]],
+      ["/api/v1/profiles/{id}", "patch", ["200", "400", "401", "404", "413"]],
+      ["/api/v1/watch-groups", "get", ["200", "401"]],
+      ["/api/v1/watch-groups/{id}", "patch", ["200", "400", "401", "404", "413"]],
+    ] as const;
+    for (const [path, method, expected] of operations) {
+      expect(body.paths[path]?.[method]?.security, `${method} ${path}`).toEqual(bearer);
+      expect(codes(path, method), `${method} ${path}`).toEqual(expected);
+    }
     expect(body.components.securitySchemes["bearerAuth"]).toEqual({
       type: "http",
       scheme: "bearer",

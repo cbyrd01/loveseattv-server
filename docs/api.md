@@ -27,9 +27,39 @@ stops working when the device is revoked or unpairs itself.
 | `POST /api/v1/pairing` with `{ "code", "deviceName" }` | no | 201 `{ "token", "deviceId" }` |
 | `GET /api/v1/devices/current` | yes | 200 `{ "deviceId", "name", "pairedAt" }` |
 | `DELETE /api/v1/devices/current` | yes | 204, the device and its token are gone |
+| `GET /api/v1/profiles` | yes | 200 `{ "profiles": [Profile] }` |
+| `POST /api/v1/profiles` with `{ "name" }` | yes | 201 `Profile` |
+| `PATCH /api/v1/profiles/{id}` with `name` and/or `avatar` | yes | 200 `Profile` |
+| `GET /api/v1/watch-groups` | yes | 200 `{ "watchGroups": [WatchGroup] }` |
+| `PATCH /api/v1/watch-groups/{id}` with `name`, `avatar` and/or `memberIds` | yes | 200 `WatchGroup` |
 
 `code` is six digits with no space. Responses that carry a token or device details send
 `Cache-Control: no-store`.
+
+## Profiles and watch groups
+
+A `Profile` is `{ id, name, avatar, createdAt }`. A `WatchGroup` is `{ id, name, avatar,
+memberIds }`, with `memberIds` in the profiles' list order. Both lists are ordered by creation
+time, then `id`. Names follow the rules under [Device names](#device-names) and may repeat.
+
+- **Limit:** at most 12 profiles. The 13th `POST` gets 409 `too-many-profiles`. A watch group
+  holds at most 12 `memberIds`.
+- **Avatar:** `{ "kind": "color", "color": <token> }`, where the token is one of `velvet`,
+  `coral`, `marigold`, `olive`, `sage`, `teal`, `sky`, `indigo`, `plum` or `slate`. The server
+  picks a new profile's colour: the least-used one, never `velvet`. Clients should treat an
+  unknown `kind` or colour gracefully (show a neutral avatar) because later versions may add
+  them. The server answers a stored avatar it can't read as `slate`.
+- **Together:** the server creates one watch group, `Together`, with the `velvet` avatar and no
+  members. A new profile joins it when fewer than two profiles existed before it. After that,
+  `PATCH` it to change who is in it.
+- **`PATCH`:** send only what changes. Unknown keys are ignored. A body that names none of the
+  fields is 400 `validation-failed` with pointer `""`. `memberIds` replaces the membership, so
+  `[]` empties the group; a repeated id is 400 at `/memberIds`, and an id that is no profile is
+  400 at `/memberIds/<index>` with the detail `no such profile`.
+- **Ids** are UUIDs. The server returns them in lower case and accepts either case, in paths and
+  in `memberIds`; ids that differ only in case are the same id.
+- **Errors:** an unknown id is 404 `profile-not-found` or `watch-group-not-found`. A token is
+  checked before the path, so a malformed id without a valid token is 401.
 
 ## Device names
 

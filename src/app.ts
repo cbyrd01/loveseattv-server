@@ -9,6 +9,8 @@ import { problem } from "./problem.ts";
 import { registerDevices } from "./routes/devices.ts";
 import { registerHealth } from "./routes/health.ts";
 import { registerPairing } from "./routes/pairing.ts";
+import { registerProfiles } from "./routes/profiles.ts";
+import { registerWatchGroups } from "./routes/watch-groups.ts";
 import { validationHook } from "./validation.ts";
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -60,6 +62,8 @@ export function createApp(deps: AppDeps): OpenAPIHono<AuthEnv> {
   registerHealth(app, deps);
   registerPairing(app, { orm, now, logger });
   registerDevices(app, { orm, logger });
+  registerProfiles(app, { orm, now, logger });
+  registerWatchGroups(app, { orm, now, logger });
 
   app.doc31("/openapi.json", {
     openapi: "3.1.0",

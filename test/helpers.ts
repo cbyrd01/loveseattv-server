@@ -6,6 +6,7 @@ import { afterEach, beforeEach } from "vitest";
 import { type Database, openDatabase } from "../src/db.ts";
 import { createLogger, type Logger } from "../src/logger.ts";
 import { applyMigrations } from "../src/migrations.ts";
+import { createProfile, type Profile } from "../src/profiles/profiles.ts";
 
 /** A stream that keeps what the logger writes, as text and as parsed JSON lines. */
 export function logSink() {
@@ -61,4 +62,15 @@ export function testDatabase(): Database {
 /** A six-digit code that differs from `code`. */
 export function wrongCode(code: string): string {
   return code === "000000" ? "000001" : "000000";
+}
+
+export const T0 = new Date("2026-12-14T10:00:00.000Z");
+
+/** Creates a profile at `at` and returns it; throws when creation is refused. */
+export function makeProfile(orm: Database["orm"], name: string, at: Date = T0): Profile {
+  const result = createProfile(orm, at, name);
+  if (!result.ok) {
+    throw new Error(`expected ok, got ${result.reason}`);
+  }
+  return result.profile;
 }

@@ -1,20 +1,15 @@
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import type { AuthEnv } from "../auth/bearer.ts";
-import { DeviceNameSchema } from "../auth/device-name.ts";
 import { redeemCode } from "../auth/pairing.ts";
 import type { Logger } from "../logger.ts";
 import { problemContent, routeProblem } from "../problem.ts";
+import { nameSchema, tooLarge } from "./common.ts";
 
 const RequestSchema = z
   .object({
     code: z.string().regex(/^[0-9]{6}$/, "must be six digits"),
-    deviceName: DeviceNameSchema.openapi({
-      minLength: 1,
-      maxLength: 64,
-      description:
-        "Trimmed and NFC-normalised by the server. The real limit is 1 to 64 code points with no control or invisible characters; the bounds here are a coarse guide.",
-    }),
+    deviceName: nameSchema,
   })
   .openapi("PairingRequest");
 
@@ -35,7 +30,7 @@ const pairingRoute = createRoute({
       description: "Problem: validation-failed, invalid-code or expired-code.",
       content: problemContent,
     },
-    413: { description: "Problem: the body is over 16 KiB.", content: problemContent },
+    413: tooLarge,
     429: {
       description: "Problem: too-many-attempts. The code is closed.",
       content: problemContent,

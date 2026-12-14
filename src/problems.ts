@@ -4,6 +4,9 @@ export const PROBLEM_TYPES = [
   "expired-code",
   "too-many-attempts",
   "unauthorized",
+  "profile-not-found",
+  "watch-group-not-found",
+  "too-many-profiles",
 ] as const;
 
 export type ProblemName = (typeof PROBLEM_TYPES)[number];
