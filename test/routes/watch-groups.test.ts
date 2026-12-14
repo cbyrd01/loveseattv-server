@@ -55,7 +55,10 @@ describe("watch-group routes", () => {
       { length: 13 },
       (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
     );
-    expect((await patch(id, { memberIds: ids })).status).toBe(400);
+    const response = await patch(id, { memberIds: ids });
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { errors: { pointer: string }[] };
+    expect(body.errors.map((e) => e.pointer)).toEqual(["/memberIds"]);
   });
 
   it("points at the unknown member", async () => {
@@ -67,6 +70,12 @@ describe("watch-group routes", () => {
     expect(((await response.json()) as { errors: unknown }).errors).toEqual([
       { pointer: "/memberIds/1", detail: "no such profile" },
     ]);
+  });
+
+  it.each(["   ", "\u200b"])("rejects the name %j", async (name) => {
+    const { groups, patch } = await setup();
+    const id = (await groups())[0]?.id ?? "";
+    expect((await patch(id, { name })).status).toBe(400);
   });
 
   it("empties the group with memberIds []", async () => {

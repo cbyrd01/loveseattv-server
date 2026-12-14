@@ -1,7 +1,7 @@
 # Profiles and watch groups
 
-A profile is one person's watch history on the Apple TV: a name, an avatar colour and the
-time it was created. A watch group is a set of profiles that watch together. The server
+A profile is one person on the Apple TV: a name, an avatar colour and the time it was
+created. A watch group is a set of profiles that watch together. The server
 creates one group, `Together`, with no members. Apps create and edit profiles and edit groups
 through the API (see [The HTTP API](api.md)). Deleting a profile is a host command only.
 
@@ -21,7 +21,7 @@ docker compose exec loveseattv-server /nodejs/bin/node src/cli.ts profiles
 the time it was created.
 
 ```text
-0f2c6a1e-3b7d-4e0a-9d51-8c4f2a7b1e33  Sam  velvet  2026-12-14T10:00:00.000Z
+0f2c6a1e-3b7d-4e0a-9d51-8c4f2a7b1e33  Sam  coral  2026-12-14T10:00:00.000Z
 ```
 
 With none, it prints `No profiles.`

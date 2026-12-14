@@ -285,7 +285,8 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64
+            "maxLength": 64,
+            "description": "Trimmed and NFC-normalised by the server. The real limit is 1 to 64 code points with no control or invisible characters; the bounds here are a coarse guide."
           },
           "avatar": {
             "$ref": "#/components/schemas/Avatar"
@@ -297,6 +298,7 @@
               "format": "uuid"
             },
             "maxItems": 12,
+            "uniqueItems": true,
             "description": "Replaces the membership. An empty list empties the group."
           }
         }

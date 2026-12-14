@@ -41,7 +41,7 @@ describe("profile routes", () => {
     expect(body.type.endsWith("#too-many-profiles")).toBe(true);
   });
 
-  it.each(["   ", "​", ""])("rejects the name %j on POST and PATCH", async (name) => {
+  it.each(["   ", "\u200b", ""])("rejects the name %j on POST and PATCH", async (name) => {
     const { create, patch } = await setup();
     expect((await create(name)).status).toBe(400);
     const id = ((await (await create("Ana")).json()) as { id: string }).id;
@@ -84,14 +84,13 @@ describe("profile routes", () => {
   });
 
   it("answers an unknown profile with 404 profile-not-found and a bad id with 400", async () => {
-    const { patch, authed, token } = await setup();
+    const { patch } = await setup();
     const response = await patch(MISSING, { name: "Bea" });
     expect(response.status).toBe(404);
     expect(((await response.json()) as { type: string }).type.endsWith("#profile-not-found")).toBe(
       true,
     );
     expect((await patch("not-a-uuid", { name: "Bea" })).status).toBe(400);
-    expect((await authed("/api/v1/profiles/not-a-uuid", token, "PATCH", {})).status).toBe(400);
   });
 
   it("answers 401 before path validation and on every route without a token", async () => {

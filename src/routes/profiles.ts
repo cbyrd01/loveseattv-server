@@ -1,19 +1,11 @@
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import type { AuthEnv } from "../auth/bearer.ts";
-import { DeviceNameSchema } from "../auth/device-name.ts";
 import type { Logger } from "../logger.ts";
 import { problemContent, routeProblem } from "../problem.ts";
 import { AvatarSchema } from "../profiles/avatar.ts";
-import { createProfile, listProfiles, updateProfile } from "../profiles/profiles.ts";
-import { IdParamSchema, security, tooLarge, unauthorized } from "./common.ts";
-
-const nameSchema = DeviceNameSchema.openapi({
-  minLength: 1,
-  maxLength: 64,
-  description:
-    "Trimmed and NFC-normalised by the server. The real limit is 1 to 64 code points with no control or invisible characters; the bounds here are a coarse guide.",
-});
+import { createProfile, listProfiles, MAX_PROFILES, updateProfile } from "../profiles/profiles.ts";
+import { IdParamSchema, nameSchema, security, tooLarge, unauthorized } from "./common.ts";
 
 const ProfileSchema = z
   .object({ id: z.uuid(), name: z.string(), avatar: AvatarSchema, createdAt: z.iso.datetime() })
@@ -95,7 +87,7 @@ export function registerProfiles(
     if (!result.ok) {
       return routeProblem(409, "Conflict", {
         type: result.reason,
-        detail: "At most 12 profiles.",
+        detail: `At most ${MAX_PROFILES} profiles.`,
       });
     }
     logger.info({ profileId: result.profile.id }, "profile created");

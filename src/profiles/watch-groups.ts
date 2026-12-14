@@ -75,6 +75,7 @@ export function updateWatchGroup(
         }
         tx.delete(watchGroupMembers).where(eq(watchGroupMembers.groupId, id)).run();
         const addedAt = now.toISOString();
+        // The route rejects duplicates; the Set is a backstop for other callers.
         for (const profileId of new Set(memberIds)) {
           tx.insert(watchGroupMembers).values({ groupId: id, profileId, addedAt }).run();
         }

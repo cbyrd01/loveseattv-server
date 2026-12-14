@@ -14,7 +14,7 @@ import { TOGETHER_KEY } from "./seed.ts";
 
 export const MAX_PROFILES = 12;
 
-/** The first profiles created join Together; later ones don't. */
+/** A new profile joins Together when fewer than this many profiles exist. */
 const TOGETHER_AUTO_JOIN = 2;
 
 export type Profile = { id: string; name: string; avatar: Avatar; createdAt: string };

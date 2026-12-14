@@ -1,13 +1,12 @@
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import type { AuthEnv } from "../auth/bearer.ts";
-import { DeviceNameSchema } from "../auth/device-name.ts";
 import type { Logger } from "../logger.ts";
 import { problemContent, routeProblem } from "../problem.ts";
 import { AvatarSchema } from "../profiles/avatar.ts";
 import { MAX_PROFILES } from "../profiles/profiles.ts";
 import { listWatchGroups, updateWatchGroup } from "../profiles/watch-groups.ts";
-import { IdParamSchema, security, tooLarge, unauthorized } from "./common.ts";
+import { IdParamSchema, nameSchema, security, tooLarge, unauthorized } from "./common.ts";
 
 const WatchGroupSchema = z
   .object({
@@ -25,11 +24,14 @@ const memberIdsSchema = z
   .array(z.uuid())
   .max(MAX_PROFILES)
   .refine((ids) => new Set(ids).size === ids.length, { message: "must not repeat a profile" })
-  .openapi({ description: "Replaces the membership. An empty list empties the group." });
+  .openapi({
+    uniqueItems: true,
+    description: "Replaces the membership. An empty list empties the group.",
+  });
 
 const UpdateSchema = z
   .object({
-    name: DeviceNameSchema.optional().openapi({ minLength: 1, maxLength: 64 }),
+    name: nameSchema.optional(),
     avatar: AvatarSchema.optional(),
     memberIds: memberIdsSchema.optional(),
   })
