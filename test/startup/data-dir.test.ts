@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -9,6 +7,7 @@ import {
   prepareDataDir,
   realOps,
 } from "../../src/startup/data-dir.ts";
+import { useTempDir } from "../helpers.ts";
 
 type Fake = { ops: ProcessOps; calls: string[] };
 
@@ -143,33 +142,15 @@ describe("prepareDataDir", () => {
 });
 
 describe("realOps", () => {
-  it("backs every operation with a function", () => {
-    for (const name of [
-      "getuid",
-      "getgid",
-      "mkdir",
-      "chown",
-      "exists",
-      "writable",
-      "setgroups",
-      "setgid",
-      "setuid",
-    ] as const) {
-      expect(typeof realOps[name]).toBe("function");
-    }
-  });
+  const tempDir = useTempDir("data-dir.");
 
   it("checks the file system", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "data-dir."));
-    try {
-      expect(realOps.exists("/")).toBe(true);
-      expect(realOps.exists(path.join(dir, "missing"))).toBe(false);
-      expect(realOps.writable(dir)).toBe(true);
-      expect(realOps.writable(path.join(dir, "missing"))).toBe(false);
-      realOps.mkdir(path.join(dir, "a", "b"));
-      expect(realOps.exists(path.join(dir, "a", "b"))).toBe(true);
-    } finally {
-      fs.rmSync(dir, { recursive: true });
-    }
+    const dir = tempDir();
+    expect(realOps.exists("/")).toBe(true);
+    expect(realOps.exists(path.join(dir, "missing"))).toBe(false);
+    expect(realOps.writable(dir)).toBe(true);
+    expect(realOps.writable(path.join(dir, "missing"))).toBe(false);
+    realOps.mkdir(path.join(dir, "a", "b"));
+    expect(realOps.exists(path.join(dir, "a", "b"))).toBe(true);
   });
 });

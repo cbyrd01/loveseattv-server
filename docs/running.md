@@ -63,10 +63,7 @@ the data folder /data is not writable by uid 1000 gid 1000: make it owned by tha
 
 Any container started as root (the Home Assistant app image, `--user 0`, or `docker exec -u 0`)
 chowns the data folder to 65532:65532 and drops to 65532. That moves the group off 0 and takes
-over a bind mount owned by another uid.
-
-The Home Assistant app image starts as root instead, takes ownership of `/data` and drops to
-uid 65532 before it opens the database.
+over a bind mount owned by another uid. The Home Assistant app image always starts this way.
 
 ## Stopping
 

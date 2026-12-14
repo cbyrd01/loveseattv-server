@@ -1,18 +1,12 @@
-import fs from "node:fs";
 import { runCommand } from "./cli/commands.ts";
 import { type Database, DatabaseOpenError, openDatabase } from "./db.ts";
 import { applyMigrations } from "./migrations.ts";
-import { OPTIONS_PATH } from "./startup/app-options.ts";
-import { realOps } from "./startup/data-dir.ts";
 import { prepareStartup } from "./startup/prepare.ts";
 
 const out = (line: string) => process.stdout.write(`${line}\n`);
 const err = (line: string) => process.stderr.write(`${line}\n`);
 
-const parsed = prepareStartup(process.env, {
-  readOptions: () => fs.readFileSync(OPTIONS_PATH, "utf8"),
-  ops: realOps,
-});
+const parsed = prepareStartup(process.env);
 if (!parsed.ok) {
   for (const problem of parsed.problems) {
     err(problem);

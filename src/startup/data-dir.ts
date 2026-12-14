@@ -51,8 +51,10 @@ type Result = { ok: true } | { ok: false; problem: string };
 
 function takeOwnership(dir: string, databasePath: string, ops: ProcessOps): void {
   ops.mkdir(dir);
-  for (const target of [dir, ...["", "-wal", "-shm"].map((s) => databasePath + s)]) {
-    if (target === dir || ops.exists(target)) ops.chown(target, APP_UID, APP_GID);
+  ops.chown(dir, APP_UID, APP_GID);
+  for (const suffix of ["", "-wal", "-shm"]) {
+    const file = databasePath + suffix;
+    if (ops.exists(file)) ops.chown(file, APP_UID, APP_GID);
   }
   ops.setgroups([]);
   ops.setgid(APP_GID);

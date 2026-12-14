@@ -73,7 +73,7 @@ RUN --network=none export CI=true \
 
 # Creates /data for the runtime stage: distroless has no shell to do it there.
 FROM base AS data-dir
-RUN mkdir /data && chmod 0775 /data
+RUN mkdir /data
 
 # What the person hosting runs: distroless Node, no shell, uid 65532, production dependencies
 # only. Its entrypoint is /nodejs/bin/node.
