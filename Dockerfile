@@ -56,8 +56,11 @@ RUN sfw pnpm fetch
 FROM fetch AS deps
 RUN --network=none pnpm install --offline --frozen-lockfile
 
+# `pnpm fetch` puts every locked package, dev tools included, in node_modules/.pnpm, and
+# `install --prod` only leaves them unlinked. Starting from an empty node_modules keeps the
+# runtime image to production dependencies, which is all it may redistribute.
 FROM fetch AS prod-deps
-RUN --network=none pnpm install --offline --frozen-lockfile --prod
+RUN --network=none rm -rf node_modules && pnpm install --offline --frozen-lockfile --prod
 
 # The container gate: lint, dead code, types and tests, with no network. CI=true makes Vitest
 # fail on a missing snapshot instead of writing it. There is no .git, so Biome runs without VCS.
@@ -89,6 +92,10 @@ COPY --from=prod-deps /work/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
 COPY drizzle ./drizzle
+COPY LICENSE THIRD-PARTY-NOTICES.md ./
+LABEL org.opencontainers.image.title="LoveseatTV Server" \
+      org.opencontainers.image.source="https://github.com/cbyrd01/loveseattv-server" \
+      org.opencontainers.image.licenses="Apache-2.0"
 COPY --from=data-dir --chown=65532:0 --chmod=0775 /data /data
 ENV DATABASE_PATH=/data/loveseattv.db
 VOLUME /data

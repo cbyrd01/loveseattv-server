@@ -40,4 +40,5 @@ Docker and runs the shell, workflow, hook and secret checks on the host, as CI d
 
 ## License
 
-[Apache-2.0](LICENSE)
+[Apache-2.0](LICENSE). The images also ship third-party software under its own licences; see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
