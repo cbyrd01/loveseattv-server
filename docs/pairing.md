@@ -66,6 +66,17 @@ the port on the loopback address only, so devices can't reach the server around 
 Then run `docker compose up -d`: a running container keeps its old port mapping until Compose
 recreates it.
 
+With `docker run`, a container's port mapping can't be changed, so remove the container and
+start it again with `-p 127.0.0.1:8080:8080`. The `loveseattv-data` volume, and with it the
+paired devices, survives:
+
+```sh
+docker rm -f loveseattv-server
+docker run -d --name loveseattv-server --read-only --tmpfs /tmp \
+  -p 127.0.0.1:8080:8080 -v loveseattv-data:/data \
+  --restart unless-stopped loveseattv-server:local
+```
+
 If a device's token may have crossed a network in clear, revoke the device and pair it again.
 
 The endpoints and their rules are in [The HTTP API](api.md), and the error responses in
