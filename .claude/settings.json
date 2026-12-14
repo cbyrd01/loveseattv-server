@@ -144,7 +144,8 @@
         "api.github.com",
         "codeload.github.com",
         "objects.githubusercontent.com"
-      ]
+      ],
+      "allowLocalBinding": true
     },
     "filesystem": {
       "allowWrite": ["~/Library/pnpm", "~/.local/share/mise", "~/Library/Caches/mise"]
