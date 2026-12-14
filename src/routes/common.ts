@@ -16,8 +16,11 @@ export const tooLarge = {
   content: problemContent,
 };
 
+/** A UUID from a client, lowercased: the server stores lowercase ids, Swift's UUID writes capitals. */
+export const IdSchema = z.uuid().transform((id) => id.toLowerCase());
+
 export const IdParamSchema = z.object({
-  id: z.uuid().openapi({ param: { name: "id", in: "path" } }),
+  id: IdSchema.openapi({ param: { name: "id", in: "path" } }),
 });
 
 export const nameSchema = DeviceNameSchema.openapi({

@@ -14,6 +14,14 @@ async function setup() {
 }
 
 describe("profile routes", () => {
+  it("accepts an id in upper case, as Swift's UUID writes it", async () => {
+    const { create, patch } = await setup();
+    const { id } = (await (await create("Ana")).json()) as { id: string };
+    const response = await patch(id.toUpperCase(), { name: "Bea" });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ id, name: "Bea" });
+  });
+
   it("creates a trimmed profile with the first colour and lists it", async () => {
     const { create, authed, token, clock } = await setup();
     const response = await create("  Ana  ");

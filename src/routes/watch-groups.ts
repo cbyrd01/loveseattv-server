@@ -9,6 +9,7 @@ import { listWatchGroups, updateWatchGroup } from "../profiles/watch-groups.ts";
 import {
   atLeastOneField,
   IdParamSchema,
+  IdSchema,
   nameSchema,
   security,
   tooLarge,
@@ -29,7 +30,7 @@ const WatchGroupListSchema = z
   .openapi("WatchGroupList");
 
 const memberIdsSchema = z
-  .array(z.uuid())
+  .array(IdSchema)
   .max(MAX_PROFILES)
   .refine((ids) => new Set(ids).size === ids.length, { message: "must not repeat a profile" })
   .openapi({

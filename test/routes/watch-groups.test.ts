@@ -22,6 +22,25 @@ async function setup() {
 }
 
 describe("watch-group routes", () => {
+  it("accepts ids in upper case, as Swift's UUID writes them", async () => {
+    const { groups, profile, patch } = await setup();
+    const a = await profile("Ana");
+    const id = (await groups())[0]?.id ?? "";
+    const response = await patch(id.toUpperCase(), { memberIds: [a.toUpperCase()] });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ id, memberIds: [a] });
+  });
+
+  it("treats ids that differ only in case as the same profile", async () => {
+    const { groups, profile, patch } = await setup();
+    const a = await profile("Ana");
+    const id = (await groups())[0]?.id ?? "";
+    const response = await patch(id, { memberIds: [a, a.toUpperCase()] });
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { errors: { pointer: string; detail: string }[] };
+    expect(body.errors).toEqual([{ pointer: "/memberIds", detail: "must not repeat a profile" }]);
+  });
+
   it("lists Together with no members, then both profiles that joined it", async () => {
     const { groups, profile, clock } = await setup();
     expect(await groups()).toEqual([

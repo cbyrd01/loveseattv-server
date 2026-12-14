@@ -56,6 +56,8 @@ time, then `id`. Names follow the rules under [Device names](#device-names) and 
   fields is 400 `validation-failed` with pointer `""`. `memberIds` replaces the membership, so
   `[]` empties the group; a repeated id is 400 at `/memberIds`, and an id that is no profile is
   400 at `/memberIds/<index>` with the detail `no such profile`.
+- **Ids** are UUIDs. The server returns them in lower case and accepts either case, in paths and
+  in `memberIds`; ids that differ only in case are the same id.
 - **Errors:** an unknown id is 404 `profile-not-found` or `watch-group-not-found`. A token is
   checked before the path, so a malformed id without a valid token is 401.
 
