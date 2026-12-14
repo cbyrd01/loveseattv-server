@@ -6,15 +6,17 @@ host with a command that runs inside the container; the app sends the code it sh
 
 ## Pair a device
 
-```sh
-docker exec -it loveseattv-server /nodejs/bin/node src/cli.ts pair
-```
-
 With Compose, from the directory holding `compose.yaml`:
 
 ```sh
 docker compose exec loveseattv-server /nodejs/bin/node src/cli.ts pair
 ```
+
+If you started the container with `docker run --name loveseattv-server` (see
+[running.md](running.md)), use `docker exec -it loveseattv-server` in place of
+`docker compose exec loveseattv-server`. `compose.yaml` sets no `container_name`, so under
+Compose the container is called `<project>-loveseattv-server-1` and the `docker exec` form needs
+that name.
 
 The command prints a code like this:
 
@@ -22,7 +24,7 @@ The command prints a code like this:
 Pairing code: 123 456 (expires 14:25 UTC, single use)
 ```
 
-Enter the six digits in the app. The space is for reading; the server ignores it.
+Enter the six digits in the app. The space only makes the code easier to read; the app takes the six digits.
 
 - A code works for 10 minutes and once.
 - Five wrong guesses close the code. Run `pair` again for a new one.
@@ -34,8 +36,8 @@ image), so run it in the container that has the `/data` volume.
 ## List and revoke devices
 
 ```sh
-docker exec loveseattv-server /nodejs/bin/node src/cli.ts devices
-docker exec loveseattv-server /nodejs/bin/node src/cli.ts revoke <deviceId>
+docker compose exec loveseattv-server /nodejs/bin/node src/cli.ts devices
+docker compose exec loveseattv-server /nodejs/bin/node src/cli.ts revoke <deviceId>
 ```
 
 `devices` prints one line per device: the id, the name the app gave and the time it paired,

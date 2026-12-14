@@ -81,6 +81,25 @@ describe("POST /api/v1/pairing", () => {
     });
     expect(response.status).toBe(400);
     expect(response.headers.get("content-type")).toContain("application/problem+json");
-    expect(await response.json()).toMatchObject({ status: 400 });
+    expect(await response.json()).toMatchObject({
+      status: 400,
+      errors: [{ pointer: "", detail: "The body is not valid JSON." }],
+    });
+  });
+
+  it("answers a body over 16 KiB with 413", async () => {
+    const { app } = setupApp();
+    const response = await app.request("/api/v1/pairing", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: "123456", deviceName: "a".repeat(17 * 1024) }),
+    });
+    expect(response.status).toBe(413);
+    expect(response.headers.get("content-type")).toContain("application/problem+json");
+    expect(await response.json()).toEqual({
+      type: "about:blank",
+      title: "Content Too Large",
+      status: 413,
+    });
   });
 });

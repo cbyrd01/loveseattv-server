@@ -12,6 +12,7 @@ const CurrentDeviceSchema = z
 const security = [{ bearerAuth: [] }];
 const unauthorized = {
   description: "Problem: unauthorized. The token is missing, malformed, unknown or revoked.",
+  headers: { "WWW-Authenticate": { schema: { type: "string" as const, enum: ["Bearer"] } } },
   content: problemContent,
 };
 

@@ -7,7 +7,7 @@ describe("DeviceNameSchema", () => {
   });
 
   it("normalises to NFC", () => {
-    expect(DeviceNameSchema.parse("Café")).toBe("Café");
+    expect(DeviceNameSchema.parse("Cafe\u0301")).toBe("Caf\u00E9");
   });
 
   it.each([
@@ -15,17 +15,17 @@ describe("DeviceNameSchema", () => {
     ["blank", "   "],
     ["NUL", "a\u0000b"],
     ["newline", "a\nb"],
-    ["line separator", "a b"],
-    ["paragraph separator", "a b"],
-    ["right-to-left override", "a‮b"],
-    ["zero-width space", "a​b"],
+    ["line separator", "a\u2028b"],
+    ["paragraph separator", "a\u2029b"],
+    ["right-to-left override", "a\u202Eb"],
+    ["zero-width space", "a\u200Bb"],
     ["65 characters", "a".repeat(65)],
   ])("rejects %s", (_label, value) => {
     expect(DeviceNameSchema.safeParse(value).success).toBe(false);
   });
 
   it.each([
-    ["a ZWJ emoji sequence", "\u{1F468}‍\u{1F469}‍\u{1F467}"],
+    ["a ZWJ emoji sequence", "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}"],
     ["64 ASCII characters", "a".repeat(64)],
     ["64 astral code points", "\u{1F600}".repeat(64)],
   ])("accepts %s", (_label, value) => {

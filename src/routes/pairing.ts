@@ -24,6 +24,7 @@ const pairingRoute = createRoute({
   method: "post",
   path: "/api/v1/pairing",
   summary: "Pair a device with the code the host printed",
+  security: [],
   request: { body: { content: { "application/json": { schema: RequestSchema } }, required: true } },
   responses: {
     201: {
@@ -34,6 +35,7 @@ const pairingRoute = createRoute({
       description: "Problem: validation-failed, invalid-code or expired-code.",
       content: problemContent,
     },
+    413: { description: "Problem: the body is over 16 KiB.", content: problemContent },
     429: {
       description: "Problem: too-many-attempts. The code is closed.",
       content: problemContent,

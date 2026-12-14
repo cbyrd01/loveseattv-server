@@ -110,9 +110,10 @@ describe("createApp", () => {
     expect(response.status).toBe(400);
     expect(response.headers.get("content-type")).toContain("application/problem+json");
     expect(await response.json()).toEqual({
-      type: "about:blank",
+      type: expect.stringMatching(/api-problems\.md#validation-failed$/),
       title: "Bad Request",
       status: 400,
+      errors: [{ pointer: "", detail: "The body is not valid JSON." }],
     });
   });
 

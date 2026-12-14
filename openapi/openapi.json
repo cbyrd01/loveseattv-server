@@ -58,7 +58,8 @@
         "type": "object",
         "properties": {
           "type": {
-            "type": "string"
+            "type": "string",
+            "format": "uri"
           },
           "title": {
             "type": "string"
@@ -168,6 +169,7 @@
     "/api/v1/pairing": {
       "post": {
         "summary": "Pair a device with the code the host printed",
+        "security": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -191,6 +193,16 @@
           },
           "400": {
             "description": "Problem: validation-failed, invalid-code or expired-code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Problem: the body is over 16 KiB.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -233,6 +245,16 @@
           },
           "401": {
             "description": "Problem: unauthorized. The token is missing, malformed, unknown or revoked.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "Bearer"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -256,6 +278,16 @@
           },
           "401": {
             "description": "Problem: unauthorized. The token is missing, malformed, unknown or revoked.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "Bearer"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {

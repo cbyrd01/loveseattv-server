@@ -4,7 +4,7 @@ export const MAX_DEVICE_NAME = 64;
 
 // Control, line and paragraph separators, and format characters except the
 // zero-width joiner (U+200D), which emoji sequences need.
-const FORBIDDEN = /[\p{Cc}\p{Zl}\p{Zp}]|(?!‍)\p{Cf}/u;
+const FORBIDDEN = /[\p{Cc}\p{Zl}\p{Zp}]|(?!\u200D)\p{Cf}/u;
 
 /** A device name: trimmed, NFC, 1 to 64 code points, no invisible or control characters. */
 export const DeviceNameSchema = z

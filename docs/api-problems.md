@@ -8,7 +8,7 @@ errors) use `type: "about:blank"`; read the status and `title`.
 
 Status 400. A request body, query or path parameter failed validation. `errors` lists each
 failure as `{ pointer, detail }`, where `pointer` is an RFC 6901 JSON Pointer into the request
-body (`""` for the whole body). Fix the request and send it again.
+body (`""` for the whole body, as when the body is not valid JSON). Fix the request and send it again.
 
 ## invalid-code
 

@@ -28,7 +28,7 @@ export function problem(status: number, title: string, options: ProblemOptions =
 
 export const ProblemSchema = z
   .object({
-    type: z.string(),
+    type: z.string().meta({ format: "uri" }),
     title: z.string(),
     status: z.number().int(),
     detail: z.string().optional(),
