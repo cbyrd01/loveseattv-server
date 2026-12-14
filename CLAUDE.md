@@ -18,13 +18,10 @@ the build container and the runtime image. Profiles and the Together group come 
 ## Commands
 
 - Once per clone: `mise install`, then `mise run setup` (dependencies through sfw, git hooks).
-- The gate: `mise run gate`, the checks CI runs. It builds the `gate` image (Biome, Knip,
-  `tsc --noEmit` and Vitest, as the image's `node` user with no network) and the `runtime`
-  image, then runs `lint-shell`, `lint-workflows`, `hook-tests` and `secrets` on the host. In
-  the sandbox, run its parts as separate commands: `docker build --target gate .`,
-  `docker build --target runtime .`, then
-  `mise run lint-shell ::: lint-workflows ::: hook-tests ::: secrets` (docker runs outside the
-  sandbox only as a command of its own).
+- The gate: `mise run gate`, the checks CI runs: the `gate` image (Biome, Knip, `tsc --noEmit`
+  and Vitest, with no network), the `runtime` image, then the host checks. In the sandbox, run
+  `docker build --target gate .` and `docker build --target runtime .` as commands of their
+  own, then `mise run lint-shell ::: lint-workflows ::: hook-tests ::: secrets`.
 - Tests: `scripts/test-in-container.sh [vitest args]`. Vitest and the server run only in
   containers, as a non-root user; the hooks' Biome, `tsc` and Knip run on the host.
   `pnpm format` fixes formatting.
@@ -63,8 +60,8 @@ The checks run as early as they can, so write to them rather than fixing afterwa
 
 - **Each edit:** a hook formats and lints the file (Biome; shfmt and ShellCheck; zizmor) and
   returns what's left. Fix it before the next edit. **Each stop:** `tsc` and Biome on changed
-  TypeScript. **Each commit:** the staged files' linters, and Knip. **CI:** `mise run gate`'s
-  checks.
+  TypeScript. **Each commit:** the staged files' linters, and Knip. **CI:** the same steps as
+  `mise run gate`.
 - Limits the linters enforce as errors: functions at most 60 lines (tests exempt) and cognitive
   complexity at most 15; files at most 300 lines; no `any`; no `console` (pino); no unused
   files, exports or dependencies (Knip); no Biome warnings.

@@ -44,8 +44,8 @@ RUN --mount=type=secret,id=github_token,env=MISE_GITHUB_TOKEN \
 
 # The npm packages download here, through sfw (apt and the mise tarball above do not). The store
 # stays in this layer, so the offline installs below read exactly what this stage fetched.
-# From here on the stages run as the image's `node` user (uid 1000), so the tests see file
-# permissions as the runtime's non-root user does. mise trusts the config root already trusted.
+# From here on the stages run as the image's `node` user (uid 1000), so the tests see non-root
+# file permissions. MISE_TRUSTED_CONFIG_PATHS: mise's trust above was root's.
 FROM toolchain AS fetch
 ENV MISE_TRUSTED_CONFIG_PATHS=/work
 RUN chown node:node /work
