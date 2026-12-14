@@ -1,5 +1,6 @@
 import path from "node:path";
-import { count, eq } from "drizzle-orm";
+import { Worker } from "node:worker_threads";
+import { count, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { openDatabase } from "../../src/db.ts";
 import { applyMigrations } from "../../src/migrations.ts";
@@ -13,7 +14,7 @@ import {
   type Profile,
   updateProfile,
 } from "../../src/profiles/profiles.ts";
-import { profiles, watchGroupMembers } from "../../src/schema.ts";
+import { profiles, watchGroupMembers, watchGroups } from "../../src/schema.ts";
 import { testDatabase, useTempDir } from "../helpers.ts";
 
 const T0 = new Date("2026-12-14T10:00:00.000Z");
@@ -104,6 +105,13 @@ describe("createProfile", () => {
     expect(memberIds(orm)).toContain(d.id);
   });
 
+  it("stores avatars in the stored format", () => {
+    const { orm } = testDatabase();
+    const p = create(orm, "A");
+    const stored = orm.select({ a: profiles.avatar }).from(profiles).get()?.a;
+    expect(stored).toBe(storeAvatar(p.avatar));
+  });
+
   it("refuses the 13th profile", () => {
     const { orm } = testDatabase();
     for (let i = 0; i < MAX_PROFILES; i++) {
@@ -113,6 +121,8 @@ describe("createProfile", () => {
     expect(profileCount(orm)).toBe(MAX_PROFILES);
   });
 
+  // The next two tests run the connections one after the other; they cover the count and Together
+  // rules across connections, not lock timing (see the lock test below).
   it("allows only one create past the limit across two connections", () => {
     const file = path.join(tempDir(), "profiles.db");
     const a = openDatabase(file);
@@ -126,6 +136,42 @@ describe("createProfile", () => {
     expect(profileCount(a.orm)).toBe(MAX_PROFILES);
     a.close();
     b.close();
+  });
+
+  it("waits for a concurrent writer's lock before it counts", () => {
+    const file = path.join(tempDir(), "lock.db");
+    const a = openDatabase(file);
+    applyMigrations(a);
+    const b = openDatabase(file);
+    for (let i = 0; i < MAX_PROFILES - 1; i++) {
+      create(a.orm, `P${i}`);
+    }
+    a.close();
+    // A second thread takes the write lock, holds it for 300 ms, adds the 12th profile and
+    // commits. A deferred transaction would count 11 and then fail to upgrade; an immediate one
+    // waits and counts 12.
+    const flag = new Int32Array(new SharedArrayBuffer(4));
+    const worker = new Worker(
+      `const { workerData } = require("node:worker_threads");
+       const { DatabaseSync } = require("node:sqlite");
+       const db = new DatabaseSync(workerData.file);
+       db.exec("PRAGMA busy_timeout = 5000");
+       db.exec("BEGIN IMMEDIATE");
+       Atomics.store(workerData.flag, 0, 1);
+       Atomics.notify(workerData.flag, 0);
+       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
+       db.exec("INSERT INTO profiles (id, name, avatar, created_at) VALUES ('w', 'W', '{}', 'x')");
+       db.exec("COMMIT");
+       db.close();`,
+      { eval: true, workerData: { file, flag } },
+    );
+    Atomics.wait(flag, 0, 0, 5000);
+    b.orm.run(sql`PRAGMA busy_timeout = 3000`);
+    const result = createProfile(b.orm, T0, "Late");
+    expect(result).toEqual({ ok: false, reason: "too-many-profiles" });
+    expect(profileCount(b.orm)).toBe(MAX_PROFILES);
+    b.close();
+    void worker.terminate();
   });
 
   it("adds exactly two profiles to Together across two connections", () => {
@@ -188,13 +234,6 @@ describe("updateProfile", () => {
       reason: "profile-not-found",
     });
   });
-
-  it("stores avatars in the stored format", () => {
-    const { orm } = testDatabase();
-    const p = create(orm, "A");
-    const stored = orm.select({ a: profiles.avatar }).from(profiles).get()?.a;
-    expect(stored).toBe(storeAvatar(p.avatar));
-  });
 });
 
 describe("deleteProfile", () => {
@@ -205,6 +244,9 @@ describe("deleteProfile", () => {
     expect(deleteProfile(orm, b.id)).toBe(true);
     expect(memberIds(orm)).toEqual([a.id]);
     expect(profileCount(orm)).toBe(1);
+    expect(
+      orm.select({ n: count() }).from(watchGroups).where(eq(watchGroups.key, "together")).get()?.n,
+    ).toBe(1);
   });
 
   it("returns false for an unknown id", () => {
