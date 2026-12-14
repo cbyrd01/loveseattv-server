@@ -26,6 +26,11 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
   registerHealth(app, deps);
 
+  app.doc31("/openapi.json", {
+    openapi: "3.1.0",
+    info: { title: "LoveseatTV server API", version: deps.version },
+  });
+
   app.notFound(() => problem(404, "Not Found"));
   app.onError((error) => {
     logger.error({ err: error }, "unhandled error");

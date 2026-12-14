@@ -2,7 +2,6 @@ import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import { createLogger } from "../src/logger.ts";
-import { SERVER_NAME } from "../src/routes/health.ts";
 
 const silent = new Writable({
   write(_chunk, _encoding, callback) {
@@ -21,7 +20,7 @@ describe("GET /health", () => {
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(await response.json()).toEqual({
       status: "ok",
-      name: SERVER_NAME,
+      name: "loveseattv-server",
       version: "0.1.0",
     });
   });
@@ -32,7 +31,7 @@ describe("GET /health", () => {
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(await response.json()).toEqual({
       status: "unavailable",
-      name: SERVER_NAME,
+      name: "loveseattv-server",
       version: "0.1.0",
     });
   });

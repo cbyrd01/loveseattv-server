@@ -1,6 +1,6 @@
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 
-export const SERVER_NAME = "loveseattv-server";
+const SERVER_NAME = "loveseattv-server";
 
 const HealthSchema = z
   .object({
