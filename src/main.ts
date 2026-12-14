@@ -3,6 +3,7 @@ import { createApp } from "./app.ts";
 import { parseConfig } from "./config.ts";
 import { type Database, DatabaseOpenError, openDatabase } from "./db.ts";
 import { createLogger } from "./logger.ts";
+import { applyMigrations } from "./migrations.ts";
 import { startServer } from "./server.ts";
 
 const parsed = parseConfig(process.env);
@@ -27,6 +28,14 @@ try {
   } else {
     logger.fatal({ err: error }, "startup failed");
   }
+  process.exit(1);
+}
+
+try {
+  applyMigrations(database);
+} catch (error) {
+  logger.fatal({ err: error }, "cannot migrate the database");
+  database.close();
   process.exit(1);
 }
 

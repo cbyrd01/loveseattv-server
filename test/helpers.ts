@@ -3,7 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import { Writable } from "node:stream";
 import { afterEach, beforeEach } from "vitest";
+import { type Database, openDatabase } from "../src/db.ts";
 import { createLogger, type Logger } from "../src/logger.ts";
+import { applyMigrations } from "../src/migrations.ts";
 
 /** A stream that keeps what the logger writes, as text and as parsed JSON lines. */
 export function logSink() {
@@ -47,4 +49,11 @@ export function thrownBy(action: () => unknown): unknown {
     return error;
   }
   return undefined;
+}
+
+/** An in-memory database with every migration applied. */
+export function testDatabase(): Database {
+  const database = openDatabase(":memory:");
+  applyMigrations(database);
+  return database;
 }

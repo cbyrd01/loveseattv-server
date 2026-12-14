@@ -88,6 +88,7 @@ WORKDIR /app
 COPY --from=prod-deps /work/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
+COPY drizzle ./drizzle
 COPY --from=data-dir --chown=65532:65532 /data /data
 ENV DATABASE_PATH=/data/loveseattv.db
 VOLUME /data
