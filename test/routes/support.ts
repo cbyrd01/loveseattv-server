@@ -29,7 +29,14 @@ export function setupApp() {
     const response = await post(code, deviceName);
     return (await response.json()) as { token: string; deviceId: string };
   };
-  const authed = (path: string, token: string, method = "GET") =>
-    app.request(path, { method, headers: { Authorization: `Bearer ${token}` } });
+  const authed = (path: string, token: string, method = "GET", body?: unknown) =>
+    app.request(path, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
   return { app, orm: database.orm, clock, sink, post, pair, authed };
 }

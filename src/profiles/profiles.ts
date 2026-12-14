@@ -94,7 +94,7 @@ export function createProfile(
 export function updateProfile(
   orm: NodeSQLiteDatabase,
   id: string,
-  changes: { name?: string; avatar?: Avatar },
+  changes: { name?: string | undefined; avatar?: Avatar | undefined },
   onUnreadable: OnUnreadable,
 ): { ok: true; profile: Profile } | { ok: false; reason: "profile-not-found" } {
   return orm.transaction(

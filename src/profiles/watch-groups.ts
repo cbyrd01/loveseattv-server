@@ -44,7 +44,11 @@ export function updateWatchGroup(
   orm: NodeSQLiteDatabase,
   now: Date,
   id: string,
-  changes: { name?: string; avatar?: Avatar; memberIds?: string[] },
+  changes: {
+    name?: string | undefined;
+    avatar?: Avatar | undefined;
+    memberIds?: string[] | undefined;
+  },
   onUnreadable: OnUnreadable,
 ):
   | { ok: true; group: WatchGroup }

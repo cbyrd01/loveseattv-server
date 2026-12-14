@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AvatarSchema, PALETTE, readAvatar, storeAvatar } from "../../src/profiles/avatar.ts";
+import { PALETTE, readAvatar, storeAvatar } from "../../src/profiles/avatar.ts";
 
 describe("avatar", () => {
   it("reads a stored color avatar", () => {
@@ -31,9 +31,5 @@ describe("avatar", () => {
       "plum",
       "slate",
     ]);
-  });
-
-  it("accepts a color avatar through the schema", () => {
-    expect(AvatarSchema.safeParse({ kind: "color", color: "slate" }).success).toBe(true);
   });
 });

@@ -30,3 +30,16 @@ sends no `Retry-After` header: waiting doesn't help. Ask for a new code.
 
 Status 401. The request has no bearer token, or the token is not valid. The response carries
 `WWW-Authenticate: Bearer`. Pair the device again to get a token.
+
+## profile-not-found
+
+Status 404. No profile has the id in the path. It may have been deleted since the client last
+listed profiles; list them again.
+
+## watch-group-not-found
+
+Status 404. No watch group has the id in the path. List the watch groups again.
+
+## too-many-profiles
+
+Status 409. The server already holds 12 profiles, its limit. Nothing was created.
