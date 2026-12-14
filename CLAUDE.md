@@ -106,7 +106,8 @@ These are guardrails against slips; only the maintainer changes them.
 
 - **Sandbox:** shell commands run in Claude Code's sandbox (`sandbox` in `.claude/settings.json`).
   They can write only inside the repository, the temp folder and the pnpm and mise caches, and
-  reach only the hosts listed there; a new host asks first. `git push`, `fetch` and `pull`,
+  reach only the hosts listed there; a new host asks first. They may listen on localhost ports (`allowLocalBinding`), for test
+  servers. `git push`, `fetch` and `pull`,
   `gh`, `hc`, `docker` and `scripts/test-in-container.sh` (which calls docker) run outside it, because they need the Keychain, `.git/config` or a
   local socket.
   Run `mise run setup` yourself: the sandbox blocks the `.git/config` write it makes.
