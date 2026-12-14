@@ -4,16 +4,21 @@ import type { AuthEnv } from "../auth/bearer.ts";
 import { DeviceNameSchema } from "../auth/device-name.ts";
 import { redeemCode } from "../auth/pairing.ts";
 import type { Logger } from "../logger.ts";
-import { problem } from "../problem.ts";
+import { problemContent, routeProblem } from "../problem.ts";
 
 const RequestSchema = z
   .object({
     code: z.string().regex(/^[0-9]{6}$/, "must be six digits"),
-    deviceName: DeviceNameSchema,
+    deviceName: DeviceNameSchema.openapi({
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "Trimmed and NFC-normalised by the server. The real limit is 1 to 64 code points with no control or invisible characters; the bounds here are a coarse guide.",
+    }),
   })
   .openapi("PairingRequest");
 
-const ResultSchema = z.object({ token: z.string(), deviceId: z.string() }).openapi("PairingResult");
+const ResultSchema = z.object({ token: z.string(), deviceId: z.uuid() }).openapi("PairingResult");
 
 const pairingRoute = createRoute({
   method: "post",
@@ -25,9 +30,14 @@ const pairingRoute = createRoute({
       description: "Paired. The token is shown once.",
       content: { "application/json": { schema: ResultSchema } },
     },
-    // No `content` here: it lets the handler return `problem()` responses untyped.
-    400: { description: "Problem: validation-failed, invalid-code or expired-code." },
-    429: { description: "Problem: too-many-attempts. The code is closed." },
+    400: {
+      description: "Problem: validation-failed, invalid-code or expired-code.",
+      content: problemContent,
+    },
+    429: {
+      description: "Problem: too-many-attempts. The code is closed.",
+      content: problemContent,
+    },
   },
 });
 
@@ -51,11 +61,11 @@ export function registerPairing(
     }
     if (result.reason === "too-many-attempts") {
       logger.warn({ failedAttempts: result.failedAttempts }, "pairing code closed");
-      return problem(429, TITLES[result.reason], { type: result.reason });
+      return routeProblem(429, TITLES[result.reason], { type: result.reason });
     }
     if (result.reason === "invalid-code" && result.failedAttempts !== undefined) {
       logger.warn({ failedAttempts: result.failedAttempts }, "wrong pairing code");
     }
-    return problem(400, TITLES[result.reason], { type: result.reason });
+    return routeProblem(400, TITLES[result.reason], { type: result.reason });
   });
 }

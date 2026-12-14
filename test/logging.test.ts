@@ -14,9 +14,13 @@ describe("pairing logs", () => {
     await post(second === "000000" ? "000001" : "000000", name);
 
     const text = sink.text();
-    for (const secret of [code, second, paired.token, sha256Hex(paired.token), name, "Bearer"]) {
+    for (const secret of [paired.token, sha256Hex(paired.token), name, "Bearer"]) {
       expect(text).not.toContain(secret);
     }
+    // Six random digits can match pino's `time` or `pid`, so compare whole field values.
+    const values = sink.lines().flatMap((line) => Object.values(line).map(String));
+    expect(values).not.toContain(code);
+    expect(values).not.toContain(second);
     expect(text).toContain(paired.deviceId);
     const messages = sink.lines().map((line) => line.msg);
     expect(messages).toContain("device paired");

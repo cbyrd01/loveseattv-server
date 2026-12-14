@@ -66,7 +66,7 @@ describe("POST /api/v1/pairing", () => {
 
   it("rejects a device name with a control character with a pointer to /deviceName", async () => {
     const { post } = setupApp();
-    const response = await post("123456", "a‮b");
+    const response = await post("123456", "a\u202eb");
     expect(response.status).toBe(400);
     const body = (await response.json()) as { errors: { pointer: string }[] };
     expect(body.errors.map((error) => error.pointer)).toEqual(["/deviceName"]);
@@ -80,5 +80,7 @@ describe("POST /api/v1/pairing", () => {
       body: '{"code":',
     });
     expect(response.status).toBe(400);
+    expect(response.headers.get("content-type")).toContain("application/problem+json");
+    expect(await response.json()).toMatchObject({ status: 400 });
   });
 });

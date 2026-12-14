@@ -45,12 +45,53 @@
             "type": "string"
           },
           "deviceId": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
           "token",
           "deviceId"
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pointer": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "pointer",
+                "detail"
+              ]
+            }
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status"
         ]
       },
       "PairingRequest": {
@@ -61,7 +102,10 @@
             "pattern": "^[0-9]{6}$"
           },
           "deviceName": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Trimmed and NFC-normalised by the server. The real limit is 1 to 64 code points with no control or invisible characters; the bounds here are a coarse guide."
           }
         },
         "required": [
@@ -73,7 +117,8 @@
         "type": "object",
         "properties": {
           "deviceId": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           },
           "name": {
             "type": "string"
@@ -145,10 +190,24 @@
             }
           },
           "400": {
-            "description": "Problem: validation-failed, invalid-code or expired-code."
+            "description": "Problem: validation-failed, invalid-code or expired-code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Problem: too-many-attempts. The code is closed."
+            "description": "Problem: too-many-attempts. The code is closed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -173,7 +232,14 @@
             }
           },
           "401": {
-            "description": "Problem: unauthorized. The token is missing, malformed, unknown or revoked."
+            "description": "Problem: unauthorized. The token is missing, malformed, unknown or revoked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       },
@@ -189,7 +255,14 @@
             "description": "The device and its token are gone."
           },
           "401": {
-            "description": "Problem: unauthorized. The token is missing, malformed, unknown or revoked."
+            "description": "Problem: unauthorized. The token is missing, malformed, unknown or revoked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

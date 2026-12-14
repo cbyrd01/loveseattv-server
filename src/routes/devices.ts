@@ -3,14 +3,16 @@ import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import type { AuthEnv } from "../auth/bearer.ts";
 import { deleteDevice } from "../auth/devices.ts";
 import type { Logger } from "../logger.ts";
+import { problemContent } from "../problem.ts";
 
 const CurrentDeviceSchema = z
-  .object({ deviceId: z.string(), name: z.string(), pairedAt: z.iso.datetime() })
+  .object({ deviceId: z.uuid(), name: z.string(), pairedAt: z.iso.datetime() })
   .openapi("CurrentDevice");
 
 const security = [{ bearerAuth: [] }];
 const unauthorized = {
   description: "Problem: unauthorized. The token is missing, malformed, unknown or revoked.",
+  content: problemContent,
 };
 
 const getRoute = createRoute({
