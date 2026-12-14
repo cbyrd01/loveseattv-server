@@ -14,9 +14,6 @@ export type CommandDeps = {
 const USAGE =
   "Usage: cli.ts pair | devices | revoke <deviceId> | profiles | watch-groups | delete-profile <profileId>";
 
-// The host commands have no logger; an unreadable avatar still lists with its fallback colour.
-const ignoreUnreadable = () => undefined;
-
 function pair({ orm, now, out }: CommandDeps): number {
   const { code, expiresAt } = startPairing(orm, now());
   const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
@@ -45,7 +42,7 @@ function revoke(id: string, { orm, out, err }: CommandDeps): number {
 }
 
 function profiles({ orm, out }: CommandDeps): number {
-  const all = listProfiles(orm, ignoreUnreadable);
+  const all = listProfiles(orm);
   if (all.length === 0) {
     out("No profiles.");
   }
@@ -56,7 +53,7 @@ function profiles({ orm, out }: CommandDeps): number {
 }
 
 function watchGroups({ orm, out }: CommandDeps): number {
-  for (const group of listWatchGroups(orm, ignoreUnreadable)) {
+  for (const group of listWatchGroups(orm)) {
     const count = group.memberIds.length;
     out(`${group.id}  ${group.name}  ${count} ${count === 1 ? "member" : "members"}`);
   }

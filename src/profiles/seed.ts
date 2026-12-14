@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import { watchGroups } from "../schema.ts";
-import { storeAvatar } from "./avatar.ts";
+import { colorAvatar, storeAvatar } from "./avatar.ts";
 
 export const TOGETHER_KEY = "together";
 
@@ -13,7 +13,7 @@ export function ensureBuiltInGroups(orm: NodeSQLiteDatabase, now: Date): void {
       id: randomUUID(),
       key: TOGETHER_KEY,
       name: "Together",
-      avatar: storeAvatar({ kind: "color", color: "velvet" }),
+      avatar: storeAvatar(colorAvatar("velvet")),
       createdAt: now.toISOString(),
     })
     .onConflictDoNothing({ target: watchGroups.key })

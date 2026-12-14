@@ -5,9 +5,8 @@ import { listDevices } from "../src/auth/devices.ts";
 import { redeemCode } from "../src/auth/pairing.ts";
 import { runCommand } from "../src/cli/commands.ts";
 import { openDatabase } from "../src/db.ts";
-import { createProfile } from "../src/profiles/profiles.ts";
 import { listWatchGroups, updateWatchGroup } from "../src/profiles/watch-groups.ts";
-import { testDatabase, useTempDir } from "./helpers.ts";
+import { makeProfile, testDatabase, useTempDir } from "./helpers.ts";
 
 const now = new Date("2026-12-14T10:00:00.000Z");
 
@@ -87,11 +86,7 @@ describe("runCommand", () => {
 
 describe("profile commands", () => {
   function addProfile(database: ReturnType<typeof setup>["database"], name: string) {
-    const result = createProfile(database.orm, now, name);
-    if (!result.ok) {
-      throw new Error(result.reason);
-    }
-    return result.profile;
+    return makeProfile(database.orm, name, now);
   }
 
   it("profiles says so when there are none", () => {

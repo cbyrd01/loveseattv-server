@@ -6,7 +6,15 @@ import { problemContent, routeProblem } from "../problem.ts";
 import { AvatarSchema } from "../profiles/avatar.ts";
 import { MAX_PROFILES } from "../profiles/profiles.ts";
 import { listWatchGroups, updateWatchGroup } from "../profiles/watch-groups.ts";
-import { IdParamSchema, nameSchema, security, tooLarge, unauthorized } from "./common.ts";
+import {
+  atLeastOneField,
+  IdParamSchema,
+  nameSchema,
+  security,
+  tooLarge,
+  unauthorized,
+  warnUnreadableAvatar,
+} from "./common.ts";
 
 const WatchGroupSchema = z
   .object({
@@ -35,10 +43,7 @@ const UpdateSchema = z
     avatar: AvatarSchema.optional(),
     memberIds: memberIdsSchema.optional(),
   })
-  .refine(
-    (body) => body.name !== undefined || body.avatar !== undefined || body.memberIds !== undefined,
-    { message: "must contain name, avatar or memberIds", path: [] },
-  )
+  .refine(...atLeastOneField(["name", "avatar", "memberIds"]))
   .openapi("UpdateWatchGroupRequest");
 
 const listRoute = createRoute({
@@ -84,7 +89,7 @@ export function registerWatchGroups(
   deps: { orm: NodeSQLiteDatabase; now: () => Date; logger: Logger },
 ): void {
   const { orm, now, logger } = deps;
-  const onUnreadable = (watchGroupId: string) => logger.warn({ watchGroupId }, "unreadable avatar");
+  const onUnreadable = warnUnreadableAvatar(logger, "watchGroupId");
 
   app.openapi(listRoute, (c) => c.json({ watchGroups: listWatchGroups(orm, onUnreadable) }, 200));
 

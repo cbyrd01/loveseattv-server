@@ -5,7 +5,15 @@ import type { Logger } from "../logger.ts";
 import { problemContent, routeProblem } from "../problem.ts";
 import { AvatarSchema } from "../profiles/avatar.ts";
 import { createProfile, listProfiles, MAX_PROFILES, updateProfile } from "../profiles/profiles.ts";
-import { IdParamSchema, nameSchema, security, tooLarge, unauthorized } from "./common.ts";
+import {
+  atLeastOneField,
+  IdParamSchema,
+  nameSchema,
+  security,
+  tooLarge,
+  unauthorized,
+  warnUnreadableAvatar,
+} from "./common.ts";
 
 const ProfileSchema = z
   .object({ id: z.uuid(), name: z.string(), avatar: AvatarSchema, createdAt: z.iso.datetime() })
@@ -14,10 +22,7 @@ const ProfileListSchema = z.object({ profiles: z.array(ProfileSchema) }).openapi
 const CreateSchema = z.object({ name: nameSchema }).openapi("CreateProfileRequest");
 const UpdateSchema = z
   .object({ name: nameSchema.optional(), avatar: AvatarSchema.optional() })
-  .refine((body) => body.name !== undefined || body.avatar !== undefined, {
-    message: "must contain name or avatar",
-    path: [],
-  })
+  .refine(...atLeastOneField(["name", "avatar"]))
   .openapi("UpdateProfileRequest");
 
 const listRoute = createRoute({
@@ -78,7 +83,7 @@ export function registerProfiles(
   deps: { orm: NodeSQLiteDatabase; now: () => Date; logger: Logger },
 ): void {
   const { orm, now, logger } = deps;
-  const onUnreadable = (profileId: string) => logger.warn({ profileId }, "unreadable avatar");
+  const onUnreadable = warnUnreadableAvatar(logger, "profileId");
 
   app.openapi(listRoute, (c) => c.json({ profiles: listProfiles(orm, onUnreadable) }, 200));
 

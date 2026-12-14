@@ -1,8 +1,11 @@
 import { asc, eq } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import { profiles, watchGroupMembers, watchGroups } from "../schema.ts";
-import { type Avatar, FALLBACK_AVATAR, readAvatar, storeAvatar } from "./avatar.ts";
-import type { OnUnreadable } from "./profiles.ts";
+import { type Avatar, applyChanges, avatarOrFallback, type OnUnreadable } from "./avatar.ts";
+import { TOGETHER_KEY } from "./seed.ts";
+
+/** A new profile joins Together when fewer than this many profiles exist. */
+const TOGETHER_AUTO_JOIN = 2;
 
 export type WatchGroup = { id: string; name: string; avatar: Avatar; memberIds: string[] };
 
@@ -22,15 +25,14 @@ function memberIdsOf(orm: Orm, groupId: string): string[] {
 }
 
 function toWatchGroup(orm: Orm, row: Row, onUnreadable: OnUnreadable): WatchGroup {
-  let avatar = readAvatar(row.avatar);
-  if (avatar === undefined) {
-    onUnreadable(row.id);
-    avatar = FALLBACK_AVATAR;
-  }
+  const avatar = avatarOrFallback(row.avatar, row.id, onUnreadable);
   return { id: row.id, name: row.name, avatar, memberIds: memberIdsOf(orm, row.id) };
 }
 
-export function listWatchGroups(orm: NodeSQLiteDatabase, onUnreadable: OnUnreadable): WatchGroup[] {
+export function listWatchGroups(
+  orm: NodeSQLiteDatabase,
+  onUnreadable: OnUnreadable = () => undefined,
+): WatchGroup[] {
   return orm
     .select()
     .from(watchGroups)
@@ -49,7 +51,7 @@ export function updateWatchGroup(
     avatar?: Avatar | undefined;
     memberIds?: string[] | undefined;
   },
-  onUnreadable: OnUnreadable,
+  onUnreadable: OnUnreadable = () => undefined,
 ):
   | { ok: true; group: WatchGroup }
   | { ok: false; reason: "watch-group-not-found" }
@@ -75,16 +77,11 @@ export function updateWatchGroup(
         }
         tx.delete(watchGroupMembers).where(eq(watchGroupMembers.groupId, id)).run();
         const addedAt = now.toISOString();
-        // The route rejects duplicates; the Set is a backstop for other callers.
-        for (const profileId of new Set(memberIds)) {
+        for (const profileId of memberIds) {
           tx.insert(watchGroupMembers).values({ groupId: id, profileId, addedAt }).run();
         }
       }
-      const next: Row = {
-        ...row,
-        name: changes.name ?? row.name,
-        avatar: changes.avatar === undefined ? row.avatar : storeAvatar(changes.avatar),
-      };
+      const next: Row = { ...row, ...applyChanges(row, changes) };
       tx.update(watchGroups)
         .set({ name: next.name, avatar: next.avatar })
         .where(eq(watchGroups.id, id))
@@ -93,4 +90,23 @@ export function updateWatchGroup(
     },
     { behavior: "immediate" },
   );
+}
+
+/** Adds the profile to Together when fewer than two profiles existed before it. */
+export function joinBuiltInGroups(
+  tx: Pick<NodeSQLiteDatabase, "select" | "insert">,
+  profileId: string,
+  profilesBefore: number,
+  now: Date,
+): void {
+  const together = tx
+    .select({ id: watchGroups.id })
+    .from(watchGroups)
+    .where(eq(watchGroups.key, TOGETHER_KEY))
+    .get();
+  if (together !== undefined && profilesBefore < TOGETHER_AUTO_JOIN) {
+    tx.insert(watchGroupMembers)
+      .values({ groupId: together.id, profileId, addedAt: now.toISOString() })
+      .run();
+  }
 }

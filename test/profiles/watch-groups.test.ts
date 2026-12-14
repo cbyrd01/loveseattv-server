@@ -1,13 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { createProfile, type Profile } from "../../src/profiles/profiles.ts";
 import { ensureBuiltInGroups } from "../../src/profiles/seed.ts";
 import { listWatchGroups, updateWatchGroup } from "../../src/profiles/watch-groups.ts";
 import { watchGroups } from "../../src/schema.ts";
-import { testDatabase } from "../helpers.ts";
+import { makeProfile, T0, testDatabase } from "../helpers.ts";
 
-const T0 = new Date("2026-12-14T10:00:00.000Z");
-const ignore = () => undefined;
+const at = (ms: number) => new Date(T0.getTime() + ms);
 
 type Orm = ReturnType<typeof testDatabase>["orm"];
 
@@ -17,16 +15,8 @@ function setup() {
   return orm;
 }
 
-function create(orm: Orm, name: string, ms: number): Profile {
-  const result = createProfile(orm, new Date(T0.getTime() + ms), name);
-  if (!result.ok) {
-    throw new Error(result.reason);
-  }
-  return result.profile;
-}
-
 function together(orm: Orm) {
-  const group = listWatchGroups(orm, ignore)[0];
+  const group = listWatchGroups(orm)[0];
   if (group === undefined) {
     throw new Error("no group");
   }
@@ -36,8 +26,8 @@ function together(orm: Orm) {
 describe("listWatchGroups", () => {
   it("lists Together with its members in profile order", () => {
     const orm = setup();
-    const a = create(orm, "A", 0);
-    const b = create(orm, "B", 1000);
+    const a = makeProfile(orm, "A", at(0));
+    const b = makeProfile(orm, "B", at(1000));
     const group = together(orm);
     expect(group.name).toBe("Together");
     expect(group.avatar).toEqual({ kind: "color", color: "velvet" });
@@ -59,35 +49,29 @@ describe("listWatchGroups", () => {
 describe("updateWatchGroup", () => {
   it("empties the group with an empty memberIds", () => {
     const orm = setup();
-    create(orm, "A", 0);
+    makeProfile(orm, "A", at(0));
     const id = together(orm).id;
-    const result = updateWatchGroup(orm, T0, id, { memberIds: [] }, ignore);
+    const result = updateWatchGroup(orm, T0, id, { memberIds: [] });
     expect(result).toMatchObject({ ok: true, group: { memberIds: [] } });
     expect(together(orm).memberIds).toEqual([]);
   });
 
   it("stores [b, a] and lists them as [a, b]", () => {
     const orm = setup();
-    const a = create(orm, "A", 0);
-    const b = create(orm, "B", 1000);
+    const a = makeProfile(orm, "A", at(0));
+    const b = makeProfile(orm, "B", at(1000));
     const id = together(orm).id;
-    updateWatchGroup(orm, T0, id, { memberIds: [] }, ignore);
-    const result = updateWatchGroup(orm, T0, id, { memberIds: [b.id, a.id] }, ignore);
+    updateWatchGroup(orm, T0, id, { memberIds: [] });
+    const result = updateWatchGroup(orm, T0, id, { memberIds: [b.id, a.id] });
     expect(result).toMatchObject({ ok: true, group: { memberIds: [a.id, b.id] } });
     expect(together(orm).memberIds).toEqual([a.id, b.id]);
   });
 
   it("names the first unknown member and changes nothing", () => {
     const orm = setup();
-    const a = create(orm, "A", 0);
+    const a = makeProfile(orm, "A", at(0));
     const id = together(orm).id;
-    const result = updateWatchGroup(
-      orm,
-      T0,
-      id,
-      { name: "Changed", memberIds: [a.id, "nope"] },
-      ignore,
-    );
+    const result = updateWatchGroup(orm, T0, id, { name: "Changed", memberIds: [a.id, "nope"] });
     expect(result).toEqual({ ok: false, reason: "unknown-member", index: 1 });
     expect(together(orm).memberIds).toEqual([a.id]);
     expect(together(orm).name).toBe("Together");
@@ -95,15 +79,12 @@ describe("updateWatchGroup", () => {
 
   it("renames and recolours while keeping members", () => {
     const orm = setup();
-    const a = create(orm, "A", 0);
+    const a = makeProfile(orm, "A", at(0));
     const id = together(orm).id;
-    const result = updateWatchGroup(
-      orm,
-      T0,
-      id,
-      { name: "Family", avatar: { kind: "color", color: "teal" } },
-      ignore,
-    );
+    const result = updateWatchGroup(orm, T0, id, {
+      name: "Family",
+      avatar: { kind: "color", color: "teal" },
+    });
     expect(result).toEqual({
       ok: true,
       group: { id, name: "Family", avatar: { kind: "color", color: "teal" }, memberIds: [a.id] },
@@ -112,7 +93,7 @@ describe("updateWatchGroup", () => {
 
   it("answers watch-group-not-found for an unknown id", () => {
     const orm = setup();
-    expect(updateWatchGroup(orm, T0, "nope", { name: "x" }, ignore)).toEqual({
+    expect(updateWatchGroup(orm, T0, "nope", { name: "x" })).toEqual({
       ok: false,
       reason: "watch-group-not-found",
     });

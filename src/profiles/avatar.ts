@@ -21,7 +21,13 @@ export const AvatarSchema = z
 
 export type Avatar = z.infer<typeof AvatarSchema>;
 
-export const FALLBACK_AVATAR: Avatar = { kind: "color", color: "slate" };
+export type OnUnreadable = (id: string) => void;
+
+export function colorAvatar(color: Color): Avatar {
+  return { kind: "color", color };
+}
+
+const FALLBACK_AVATAR: Avatar = colorAvatar("slate");
 
 /** Parses a stored avatar; undefined when the JSON or its shape is bad. */
 export function readAvatar(stored: string): Avatar | undefined {
@@ -37,4 +43,25 @@ export function readAvatar(stored: string): Avatar | undefined {
 
 export function storeAvatar(avatar: Avatar): string {
   return JSON.stringify(avatar);
+}
+
+/** The stored avatar, or the fallback after telling `onUnreadable` which row it was. */
+export function avatarOrFallback(stored: string, id: string, onUnreadable: OnUnreadable): Avatar {
+  const avatar = readAvatar(stored);
+  if (avatar === undefined) {
+    onUnreadable(id);
+    return FALLBACK_AVATAR;
+  }
+  return avatar;
+}
+
+/** The `name` and stored `avatar` of a row after a partial update. */
+export function applyChanges(
+  row: { name: string; avatar: string },
+  changes: { name?: string | undefined; avatar?: Avatar | undefined },
+): { name: string; avatar: string } {
+  return {
+    name: changes.name ?? row.name,
+    avatar: changes.avatar === undefined ? row.avatar : storeAvatar(changes.avatar),
+  };
 }
