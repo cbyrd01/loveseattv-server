@@ -14,7 +14,9 @@ attribution), and serves an OpenAPI-described HTTP API with a pluggable `Playbac
 
 **Status:** the scaffold slice is built: config, logger, SQLite, `/health`, the OpenAPI document,
 the build container and the runtime image, and device pairing (bearer tokens, the host's `pair`,
-`devices` and `revoke` command). Profiles and watch groups come next.
+`devices` and `revoke` command), and Home Assistant app packaging (`home-assistant/loveseattv/`,
+`runtime-ha` image). Publishing the images waits on a workflow the maintainer adds. Profiles and
+watch groups come next.
 
 ## Commands
 
