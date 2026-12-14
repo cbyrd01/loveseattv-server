@@ -98,45 +98,54 @@ The checks run as early as they can, so write to them rather than fixing afterwa
 `.gitleaks.toml` and its own settings, `--no-verify`, `core.hooksPath` changes, force
 pushes, and merging other than through the merge gate. Hooks: `merge-gate.sh` (see Merging),
 `format-lint.sh` (after each edit, Biome, shfmt and ShellCheck, or zizmor on the edited file),
-`stop-gate.sh` (typecheck and lint when TypeScript changed), `record-review.sh` (for the
-pre-commit gate), `docs-check.sh` (at a stop, a reminder to update the docs when code changed
+`stop-gate.sh` (typecheck and lint when TypeScript changed), `docs-check.sh` (at a stop, a reminder to update the docs when code changed
 and they didn't).
 These are guardrails against slips; only the maintainer changes them.
 
 ## Workflow
 
 - Each piece of work is built on its own branch and lands on `main` through a pull request.
-  `main` is protected: pull requests only, the `Gate` check and CodeRabbit's approval
-  required, linear history, no force push or deletion. Claude merges only as in Merging below.
+  `main` is protected: pull requests only, the `Gate` check and CodeQL green, every review
+  thread resolved, linear history, no force push or deletion. Claude merges only as in Merging.
 - New behaviour: `superpowers:brainstorming`, then `superpowers:writing-plans`, then
   `superpowers:subagent-driven-development` (the `implementer` agent), test-first throughout.
   Specs and plans go in `notes/specs/` and `notes/plans/` (git-ignored, never committed).
-- Per task: the gate, then `/simplify`, then the gate, then `/code-review high` (fix each
-  finding test-first), then the gate, then the docs (see Documentation and writing), then
-  commit. The pre-commit hook blocks Claude's commits
-  of code, or of the files third-party code enters through, unless `/simplify` and
-  `/code-review` both ran since the last commit.
+- Commit as often as is useful; each commit passes `mise run gate` (the pre-commit hook lints
+  the staged files).
+- Once per pull request, before opening it: `/simplify`, then `/code-review high`, fixing
+  each finding, then the gate and the docs (see Documentation and writing). Don't rerun them
+  for commits that answer review findings.
 - A milestone ends with `/code-review xhigh` and `/security-review`.
 - Bugs: `superpowers:systematic-debugging`. Say something works only with the gate's output
   in hand (`superpowers:verification-before-completion`).
-- The gate is `mise run gate`; CI runs the same.
+
+## Reviews converge
+
+Reviews exist to catch real defects, and each round costs the maintainer's CodeRabbit allowance
+and time. So:
+
+- **Threat model.** Claude is a cooperative agent. The hooks and settings catch slips, and
+  `main`'s ruleset plus the maintainer's auto-mode rules are the enforcement. A finding that
+  needs deliberate evasion (quoting tricks, globs, substitutions, aliases, interpreters,
+  encoded commands) to get past a hook is out of scope: reply saying so and resolve the thread.
+- **Fix what's real, answer the rest.** Fix a finding that is a defect, test-first. Otherwise
+  reply in one or two sentences with why it doesn't apply, then resolve that thread. Never
+  comment `@coderabbitai approve` or `resolve`.
+- **Two rounds.** After two rounds of fixes for CodeRabbit on one pull request, stop. Write the
+  open findings and your view on each into a pull request comment, and ask the maintainer.
+- **No arms races.** If a fix to one finding produces a new finding of the same kind, the design
+  is wrong for the problem: stop and ask the maintainer rather than patching again.
 
 ## Merging
 
-- CodeRabbit reviews every pull request (`.coderabbit.yaml`). Its approval is the one review
-  `main` requires: it approves only when no actionable finding is open and the merge risk is at
-  most moderate. Riskier changes wait for the maintainer.
-- After each push, check that CodeRabbit reviewed the head commit. If it didn't (with fewer than
-  10 stars a review can need a trigger), comment a line holding only `@coderabbitai review`.
-  Reviews share the maintainer's hourly allowance: `@coderabbitai rate limit` shows what's left.
-- Answer every finding: fix it test-first, or reply with why it doesn't apply
-  (`superpowers:receiving-code-review`). Never comment `@coderabbitai approve` or `resolve`.
+- CodeRabbit reviews every pull request (`.coderabbit.yaml`). After each push, check that it
+  reviewed the head commit; if it didn't (with fewer than 10 stars a review can need a trigger),
+  comment a line holding only `@coderabbitai review`. Reviews share the maintainer's hourly
+  allowance: `@coderabbitai rate limit` shows what's left.
 - Merge with exactly `gh pr merge <number> --squash --match-head-commit <head sha>`. The
-  `merge-gate.sh` hook allows it only when, on that head commit, the Gate succeeded, CodeRabbit's
-  check completed, no check failed, CodeRabbit approved that commit and no review thread is open.
-  Never `--admin`, `--auto`, an alias or the API. The hook denies any other command that
-  mentions `gh` with `merge`, `alias`, `@file`, `--input` or a `$`/backtick expansion, so text
-  that says such things goes in a file (`--body-file`).
+  `merge-gate.sh` hook allows it only when, on that head commit, the Gate succeeded, no check
+  failed, CodeRabbit approved that commit and no review thread is open. Never `--admin`,
+  `--auto`, an alias or the API.
 - **A pull request that changes the guardrails or what the Gate runs** (`.claude/`, `scripts/`,
   `.github/`, `.coderabbit.yaml`, `.gitleaks*`, `mise.*` and the tool configs and manifests)
   **is merged by the maintainer**, never by Claude. Pull requests merge only into `main`.

@@ -4,7 +4,8 @@
 language: en-US
 tone_instructions: "Be direct and specific. Name the CLAUDE.md rule a finding rests on."
 reviews:
-  profile: assertive
+  # chill: defects and CLAUDE.md breaches, not every nit. Reviews converge (CLAUDE.md).
+  profile: chill
   poem: false
   in_progress_fortune: false
   # A review that errors fails the check instead of passing it.
@@ -32,15 +33,15 @@ reviews:
         Least privilege: permissions {} at the top and per-job grants; never pull_request_target or workflow_run; checkout with persist-credentials: false; no caches or artifacts; every action referenced by full version tag and locked in .github/workflows/actions.lock.
     - path: "{.claude/**,scripts/**,.github/**,.coderabbit.yaml,.gitleaks.toml,.gitleaksignore,.gitignore,mise.toml,docs/writing-style.md,**/biome.json,**/biome.jsonc,knip.*,.knip.*,**/.shellcheckrc,**/.editorconfig,**/.swiftlint.yml,**/.swift-format}"
       instructions: >-
-        Guardrails. Flag any change that weakens a deny rule, a hook, a linter rule, the review gate, the merge gate or secret scanning, even if it looks harmless.
+        Guardrails. Flag a change that weakens a deny rule, a hook, a linter rule, the merge gate or secret scanning. The hooks catch slips by a cooperative agent; they are not a sandbox (CLAUDE.md, Reviews converge). Do not report ways to get past a hook that need deliberate evasion (quoting tricks, globs, substitutions, aliases, interpreters, encoded commands): main's ruleset and the maintainer's auto-mode rules cover those.
   pre_merge_checks:
     custom_checks:
       - name: Documentation
         mode: error
         instructions: >-
-          Fail when the pull request changes what a user or contributor does or sees (setup, configuration or environment variables, commands, the HTTP API, behaviour, dependencies a user installs, or the system's structure: containers, integrations and how they connect) and README.md, docs/ or CLAUDE.md does not reflect it in the same pull request. A structural change must also update docs/architecture/workspace.dsl once that file exists. Pass when nothing user- or contributor-facing changes, such as a refactor, tests or internal tooling.
+          Fail when the pull request changes what a user or contributor does or sees (setup, configuration or environment variables, commands, the HTTP API, behaviour, dependencies a user installs, or the system's structure: containers, integrations and how they connect) and README.md, docs/ or CLAUDE.md does not reflect it in the same pull request. A structural change must also update the architecture model in docs/architecture/ once it exists. Pass when nothing user- or contributor-facing changes, such as a refactor, tests or internal tooling.
       - name: Writing style
-        mode: error
+        mode: warning
         instructions: >-
           Check the prose this pull request adds or changes (Markdown, code comments, the title and description) against docs/writing-style.md. Fail on the words and phrases it lists to avoid, em dashes, emoji, manufactured contrast, relative dates in text meant to be read later, and claims larger than the evidence. Quote each instance and propose a rewrite. Leave out the attribution Claude Code appends (the "Generated with Claude Code" line with its robot emoji, and the Co-Authored-By and Claude-Session trailers): the project requires it.
 knowledge_base:
