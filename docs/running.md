@@ -42,6 +42,38 @@ If the server can't open the database it logs the path and exits with status 1.
 Keep the database on a local disk. SQLite's WAL mode doesn't work reliably on network
 filesystems such as NFS or SMB.
 
+## Permissions
+
+The image runs as uid 65532, and `/data` in the image is owned by 65532:0 with mode 0775. A
+named volume takes that ownership on first use. For a host folder, either `chown` it to
+65532 (as above) or run the container as the folder's owner:
+
+```sh
+docker run --user "$(id -u):$(id -g)" -v "$PWD/data:/data" ...
+```
+
+Any uid works if its group is 0 (`--user 1000:0`) and the folder is group-writable (0775),
+which covers platforms that assign an arbitrary uid. On a host bind mount that means the
+folder needs group 0 (`chgrp 0`) as well as group-write, not only mode 0775. A database that
+is already there (`loveseattv.db`, with `loveseattv.db-wal` and `loveseattv.db-shm`) must be
+writable by that user too: the folder check passes without it, and the server then fails when
+it opens the database. When the user can't write `/data`, the server logs this and exits with
+status 1:
+
+```
+the data folder /data is not writable by uid 1000 gid 1000: make it owned by that user, or run the container with --user set to the folder's owner
+```
+
+Any container started as root (the Home Assistant app image, `--user 0`, or `docker exec -u 0`)
+chowns the data folder to 65532:65532 and drops to 65532. That moves the group off 0 and takes
+over a bind mount owned by another uid. The Home Assistant app image always starts this way.
+Started as root, the server refuses a data folder reached through a symlink (a
+`DATABASE_PATH` of `/data/link/loveseattv.db` where `/data/link` is a link) and exits with
+status 1 before changing any owner. Point `DATABASE_PATH` at the file in the real folder
+instead: `/data/actual/loveseattv.db` when `/data/link` leads to `/data/actual`. The check
+covers symlinks only: if the database file is a hard link to a file elsewhere, changing its
+owner changes that file's owner too.
+
 ## Stopping
 
 On `SIGTERM` or `SIGINT` the server stops accepting connections and waits up to 8 seconds

@@ -1,12 +1,12 @@
 import { runCommand } from "./cli/commands.ts";
-import { parseConfig } from "./config.ts";
 import { type Database, DatabaseOpenError, openDatabase } from "./db.ts";
 import { applyMigrations } from "./migrations.ts";
+import { prepareStartup } from "./startup/prepare.ts";
 
 const out = (line: string) => process.stdout.write(`${line}\n`);
 const err = (line: string) => process.stderr.write(`${line}\n`);
 
-const parsed = parseConfig(process.env);
+const parsed = prepareStartup(process.env);
 if (!parsed.ok) {
   for (const problem of parsed.problems) {
     err(problem);

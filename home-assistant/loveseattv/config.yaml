@@ -1,0 +1,19 @@
+name: LoveseatTV
+slug: loveseattv
+version: "0.1.0"
+description: Watch history and playback for the LoveseatTV Apple TV app
+url: https://github.com/cbyrd01/loveseattv-server
+arch:
+  - aarch64
+  - amd64
+image: ghcr.io/cbyrd01/loveseattv-server-ha
+init: true
+backup: cold
+ports:
+  8080/tcp: 8080
+ports_description:
+  8080/tcp: LoveseatTV API for the Apple TV app
+options:
+  log_level: info
+schema:
+  log_level: list(fatal|error|warn|info|debug|trace|silent)

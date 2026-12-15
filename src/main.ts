@@ -1,12 +1,12 @@
 import pkg from "../package.json" with { type: "json" };
 import { createApp } from "./app.ts";
-import { parseConfig } from "./config.ts";
 import { type Database, DatabaseOpenError, openDatabase } from "./db.ts";
 import { createLogger } from "./logger.ts";
 import { applyMigrations } from "./migrations.ts";
 import { startServer } from "./server.ts";
+import { prepareStartup } from "./startup/prepare.ts";
 
-const parsed = parseConfig(process.env);
+const parsed = prepareStartup(process.env);
 if (!parsed.ok) {
   const logger = createLogger("fatal");
   for (const problem of parsed.problems) {

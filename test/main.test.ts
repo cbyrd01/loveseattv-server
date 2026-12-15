@@ -23,12 +23,12 @@ describe("src/main.ts", () => {
     expect(output).not.toContain("abc");
   });
 
-  it("exits 1 naming the path when the database cannot be opened", () => {
+  it("exits 1 naming the data folder when the database cannot be opened", () => {
     const blocker = path.join(tempDir(), "file");
     fs.writeFileSync(blocker, "");
     const databasePath = path.join(blocker, "db.sqlite");
     const { status, output } = runMain({ DATABASE_PATH: databasePath, PORT: "8080" });
     expect(status).toBe(1);
-    expect(output).toContain(databasePath);
+    expect(output).toContain(blocker);
   });
 });
