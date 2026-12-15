@@ -10,6 +10,7 @@ export type ProcessOps = {
   mkdir(dir: string): void;
   chown(path: string, uid: number, gid: number): void;
   exists(path: string): boolean;
+  realpath(path: string): string;
   writable(dir: string): boolean;
   setgroups(groups: number[]): void;
   setgid(gid: number): void;
@@ -35,6 +36,7 @@ export const realOps: ProcessOps = {
   // Never follows a symlink: the app user owns the data folder and could plant one.
   chown: (target, uid, gid) => fs.lchownSync(target, uid, gid),
   exists: (target) => fs.existsSync(target),
+  realpath: (target) => fs.realpathSync(target),
   writable: (dir) => {
     try {
       fs.accessSync(dir, fs.constants.W_OK);
@@ -50,13 +52,20 @@ export const realOps: ProcessOps = {
 
 type Result = { ok: true } | { ok: false; problem: string };
 
-function takeOwnership(dir: string, databasePath: string, ops: ProcessOps): void {
+// Returns a problem instead of chowning through a symlinked folder: lchown leaves the last
+// path component alone, but a symlink higher up would still lead root outside the data folder.
+function takeOwnership(dir: string, databasePath: string, ops: ProcessOps): string | undefined {
   ops.mkdir(dir);
+  const real = ops.realpath(dir);
+  if (real !== path.resolve(dir)) {
+    return `the data folder ${dir} resolves to ${real} through a symlink: as root, the server takes ownership only of a real folder`;
+  }
   ops.chown(dir, APP_UID, APP_GID);
   for (const suffix of ["", "-wal", "-shm"]) {
     const file = databasePath + suffix;
     if (ops.exists(file)) ops.chown(file, APP_UID, APP_GID);
   }
+  return undefined;
 }
 
 function dropPrivileges(ops: ProcessOps): void {
@@ -80,7 +89,8 @@ export function prepareDataDir(databasePath: string, ops: ProcessOps): Result {
   const dir = path.dirname(databasePath);
   const root = ops.getuid() === 0;
   try {
-    if (root && !inMemory) takeOwnership(dir, databasePath, ops);
+    const refused = root && !inMemory ? takeOwnership(dir, databasePath, ops) : undefined;
+    if (refused !== undefined) return { ok: false, problem: refused };
     if (root) dropPrivileges(ops);
     else if (!inMemory) ops.mkdir(dir);
   } catch (error) {

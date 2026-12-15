@@ -56,8 +56,11 @@ docker run --user "$(id -u):$(id -g)" -v "$PWD/data:/data" ...
 
 Any uid works if its group is 0 (`--user 1000:0`) and the folder is group-writable (0775),
 which covers platforms that assign an arbitrary uid. On a host bind mount that means the
-folder needs group 0 (`chgrp 0`) as well as group-write, not only mode 0775. When the user can't write `/data`, the
-server logs this and exits with status 1:
+folder needs group 0 (`chgrp 0`) as well as group-write, not only mode 0775. A database that
+is already there (`loveseattv.db`, with `loveseattv.db-wal` and `loveseattv.db-shm`) must be
+writable by that user too: the folder check passes without it, and the server then fails when
+it opens the database. When the user can't write `/data`, the server logs this and exits with
+status 1:
 
 ```
 the data folder /data is not writable by uid 1000 gid 1000: make it owned by that user, or run the container with --user set to the folder's owner

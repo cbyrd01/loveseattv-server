@@ -21,6 +21,7 @@ function fake(options: {
   mkdirError?: Error;
   setuidError?: Error;
   uidAfterSetuid?: number;
+  realpaths?: Record<string, string>;
 }): Fake {
   const calls: string[] = [];
   const existing = options.existing ?? [];
@@ -37,6 +38,7 @@ function fake(options: {
       if (options.chownError) throw options.chownError;
     },
     exists: (path) => existing.includes(path),
+    realpath: (path) => options.realpaths?.[path] ?? path,
     writable: (dir) => {
       calls.push(`writable ${dir}`);
       return options.writable ?? true;
@@ -53,6 +55,16 @@ function fake(options: {
 }
 
 describe("prepareDataDir", () => {
+  it("as root, refuses a data folder reached through a symlink", () => {
+    const { ops, calls } = fake({ uid: 0, realpaths: { "/data/sub": "/etc" } });
+    expect(prepareDataDir("/data/sub/loveseattv.db", ops)).toEqual({
+      ok: false,
+      problem:
+        "the data folder /data/sub resolves to /etc through a symlink: as root, the server takes ownership only of a real folder",
+    });
+    expect(calls.filter((call) => /^(chown|setuid)/.test(call))).toEqual([]);
+  });
+
   it("as root with an in-memory database, still drops to the app user", () => {
     const { ops, calls } = fake({ uid: 0 });
     expect(prepareDataDir(":memory:", ops)).toEqual({ ok: true });
@@ -159,6 +171,13 @@ describe("realOps", () => {
     expect(realOps.writable(path.join(dir, "missing"))).toBe(false);
     realOps.mkdir(path.join(dir, "a", "b"));
     expect(realOps.exists(path.join(dir, "a", "b"))).toBe(true);
+  });
+
+  it("resolves a symlinked folder to its target", () => {
+    const dir = fs.realpathSync(tempDir());
+    fs.mkdirSync(path.join(dir, "real"));
+    fs.symlinkSync(path.join(dir, "real"), path.join(dir, "link"));
+    expect(realOps.realpath(path.join(dir, "link"))).toBe(path.join(dir, "real"));
   });
 
   it("changes the owner of a symlink, never of what it points to", () => {
