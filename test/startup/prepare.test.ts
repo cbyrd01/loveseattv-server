@@ -12,6 +12,7 @@ function fake(initialUid: number, writable = true) {
     mkdir: () => {},
     chown: (path) => calls.push(`chown ${path}`),
     exists: () => false,
+    realpath: (path) => path,
     writable: () => writable,
     setgroups: () => calls.push("setgroups"),
     setgid: (gid) => calls.push(`setgid ${gid}`),
