@@ -69,8 +69,9 @@ chowns the data folder to 65532:65532 and drops to 65532. That moves the group o
 over a bind mount owned by another uid. The Home Assistant app image always starts this way.
 Started as root, the server refuses a data folder reached through a symlink (a
 `DATABASE_PATH` of `/data/link/loveseattv.db` where `/data/link` is a link) and exits with
-status 1 before changing any owner, so root never chowns a file outside the folder. Set
-`DATABASE_PATH` to the real folder instead.
+status 1 before changing any owner, so root never chowns a file outside the folder. Point
+`DATABASE_PATH` at the file in the real folder instead: `/data/actual/loveseattv.db` when
+`/data/link` leads to `/data/actual`.
 
 ## Stopping
 
