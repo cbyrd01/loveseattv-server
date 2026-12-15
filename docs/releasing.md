@@ -29,9 +29,9 @@ workflow for a tag replaces its images. GHCR tag immutability is not turned on.
    git push origin v0.1.0-alpha.1
    ```
 
-3. The workflow checks that the tag, `package.json` and the app config agree, builds each
-   architecture on its own runner and joins them. A tag that doesn't match fails in the first
-   job and publishes nothing.
+3. The workflow checks that the tag is on `main` and agrees with `package.json` and the app
+   config, builds each architecture on its own runner and joins them. A tag that fails a check
+   fails in the first job and publishes nothing.
 
 After the first release, set both packages to public on GitHub (each package's settings, "Danger
 zone", "Change visibility"). GHCR makes new packages private, and Home Assistant and
@@ -40,7 +40,6 @@ zone", "Change visibility"). GHCR makes new packages private, and Home Assistant
 ## Licences
 
 The images carry `/app/LICENSE` and `/app/THIRD-PARTY-NOTICES.md`. `test/licenses.test.ts`
-fails the gate when a production dependency's licence is outside the allow-list (MIT, ISC,
-Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, `MIT OR Apache-2.0`), or when a package ships no
-licence text and `THIRD-PARTY-NOTICES.md` doesn't carry it. A new licence needs a decision, not
+holds the allow-list of licences and fails the gate on any other, or on a package with no
+licence text that `THIRD-PARTY-NOTICES.md` doesn't carry. A new licence needs a decision, not
 only an entry in the list.
