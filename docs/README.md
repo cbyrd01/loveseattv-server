@@ -12,3 +12,4 @@ server grows: installation, configuration, the API and the architecture.
 - [Pairing a device](pairing.md): pair an Apple TV, list and revoke devices.
 - [The HTTP API](api.md): authentication, the endpoints, device names and limits.
 - [API problems](api-problems.md): the error types the API returns.
+- [Releasing](releasing.md): publishing a prerelease of both images, for the maintainer.

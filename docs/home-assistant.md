@@ -2,8 +2,11 @@
 
 The repository doubles as a Home Assistant app repository. The app runs the same server as the
 standalone image, started by the Supervisor, and reads its settings from the app's
-Configuration tab. The app image isn't published yet, so the store can't install it. The
-steps below apply once it is.
+Configuration tab. Its image is `ghcr.io/cbyrd01/loveseattv-server-ha`, for amd64 and aarch64.
+The versions are prereleases (`0.1.0-alpha.1` and on), and Home Assistant marks the app
+experimental. If the app doesn't appear in the store after you add the repository, turn on
+Advanced mode in your user profile: Home Assistant versions that still have that setting may
+hide experimental apps without it.
 
 ## Adding the repository
 

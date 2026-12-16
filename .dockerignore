@@ -18,3 +18,6 @@
 # The app test reads repository.yaml and home-assistant/loveseattv/config.yaml.
 !repository.yaml
 !home-assistant/
+# Shipped in the image; the licence test reads the notices file.
+!LICENSE
+!THIRD-PARTY-NOTICES.md

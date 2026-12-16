@@ -1,0 +1,130 @@
+# Publishes the two images to GHCR when a prerelease tag is pushed: vX.Y.Z-<pre>, for example
+# v0.1.0-alpha.1, matching package.json and the Home Assistant app's config.yaml. Any other tag
+# publishes nothing, and nothing is tagged `latest`. The tags stay mutable: rerunning the
+# workflow for a tag replaces its images.
+#
+# - Only tag pushes trigger it, so code from a pull request or a fork never runs with the
+#   packages: write token, and only a tag on a commit that is on main publishes.
+# - No permissions by default; the jobs that push get packages: write and contents: read.
+# - The only action is actions/checkout, pinned and locked in actions.lock (`gh actions-lock`);
+#   the runners' own Docker CLI builds and pushes. Base images are pinned by digest in the
+#   Dockerfile.
+# - The builds get no GitHub token (the CI gate passes one to lift mise's rate limit), so a token
+#   that can push packages never reaches a build container. A rate-limited run can be rerun.
+# - Each architecture builds natively on its own runner, no emulation, and pushes
+#   <version>-amd64 and <version>-arm64; the last job joins them under <version>.
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+env:
+  IMAGE: ghcr.io/cbyrd01/loveseattv-server
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Check the tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the ancestry check below needs main's history
+      - id: check
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          # A semver prerelease only: X.Y.Z-<dot-separated identifiers>.
+          if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*$ ]]; then
+            echo "::error::$TAG is not a prerelease tag (vX.Y.Z-<pre>), so nothing is published"
+            exit 1
+          fi
+          package=$(jq -r .version package.json)
+          app=$(sed -n 's/^version: "\(.*\)"$/\1/p' home-assistant/loveseattv/config.yaml)
+          if [[ "$package" != "$version" || "$app" != "$version" ]]; then
+            echo "::error::tag $version, package.json $package, app config $app: all three must match"
+            exit 1
+          fi
+          # Only a commit on main, which passed the gate to get there, is published.
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$TAG points at a commit that isn't on main"
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+
+  build:
+    name: Build and push (${{ matrix.arch }})
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build both images
+        run: |
+          for target in runtime runtime-ha; do
+            suffix=${target#runtime}
+            docker build --target "$target" \
+              --label "org.opencontainers.image.version=$VERSION" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --tag "$IMAGE$suffix:$VERSION-$ARCH" .
+          done
+      - name: Push both images
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          docker push "$IMAGE:$VERSION-$ARCH"
+          docker push "$IMAGE-ha:$VERSION-$ARCH"
+          docker logout ghcr.io
+
+  manifest:
+    name: Join the architectures
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Tag each image's version for both architectures
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          for ref in "$IMAGE" "$IMAGE-ha"; do
+            docker buildx imagetools create --tag "$ref:$VERSION" \
+              "$ref:$VERSION-amd64" "$ref:$VERSION-arm64"
+            docker buildx imagetools inspect "$ref:$VERSION"
+          done
+          docker logout ghcr.io

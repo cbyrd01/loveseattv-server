@@ -17,7 +17,7 @@ the Apple TV app.
 
 ## Current limits
 
-- The image isn't published yet, so the app can't be installed from the store.
+- This is a prerelease, and Home Assistant marks the app experimental.
 - Pairing a device from inside Home Assistant arrives with the sidebar page in a later
   release. The Terminal & SSH app can't run commands in another app's container, so for now
   there is no way to create a pairing code from Home Assistant.
